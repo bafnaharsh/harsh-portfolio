@@ -15,6 +15,7 @@ import ViewModeToggle from "./components/ViewModeToggle";
 import { useViewMode } from "./hooks/useViewMode";
 import { useRouteMeta } from "./hooks/useRouteMeta";
 import { Routes, Route, useLocation } from "react-router-dom";
+import { scrollToInstantly, withInstantScroll } from "./utils/instantScroll";
 import "./App.css";
 import "./styles/Global.css";
 
@@ -39,7 +40,7 @@ const isKnownRoute = (pathname) =>
   pathname.startsWith("/cert/");
 
 function App() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const [gameActive, setGameActive] = useState(false);
   const [showGameInfo, setShowGameInfo] = useState(false);
   const knownRoute = isKnownRoute(pathname);
@@ -52,14 +53,56 @@ function App() {
     setView(next);
   };
 
+  const ContentRoot = isAgent && knownRoute ? "div" : "main";
+
   useRouteMeta(pathname);
 
+  // On a route change (or first load) start at the top - instantly, since the
+  // smooth root would otherwise animate the new page up from the old offset.
+  // If the URL carries a #section (deep link, certificate "back" link, nav
+  // link from another route) land on it instead, once the lazily rendered
+  // page actually contains it — and once more after the web fonts swap in,
+  // which shrinks the sections above by ~90px (unless the visitor has already
+  // scrolled away from where we put them).
   useEffect(() => {
-    window.scrollTo(0, 0);
+    const id = hash ? decodeURIComponent(hash.slice(1)) : "";
+    let frame = 0;
+    let tries = 0;
+    let target = null;
+    let landedAt = -1;
+    const snap = () => {
+      withInstantScroll(() => target.scrollIntoView({ block: "start" }));
+      landedAt = window.scrollY;
+    };
+    // Re-snap only if nobody has scrolled since we landed.
+    const realign = () => {
+      if (target && Math.abs(window.scrollY - landedAt) < 2) snap();
+    };
+    const fonts = document.fonts;
+    const land = () => {
+      target = id ? document.getElementById(id) : null;
+      if (target) {
+        snap();
+        fonts?.ready.then(realign);
+        fonts?.addEventListener?.("loadingdone", realign);
+      } else if (id && tries++ < 60) {
+        frame = requestAnimationFrame(land); // up to ~1s for Suspense
+      } else {
+        scrollToInstantly(0);
+      }
+    };
+    land();
+    return () => {
+      target = null;
+      cancelAnimationFrame(frame);
+      fonts?.removeEventListener?.("loadingdone", realign);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- route changes only
   }, [pathname]);
 
   return (
     <div className="App">
+      <a className="skip-link" href="#content">Skip to content</a>
       {knownRoute && <ScrollProgress />}
       {/* The agent view is a single document: no section links to the human page. */}
       {knownRoute && (
@@ -107,7 +150,8 @@ function App() {
         </div>
       )}
       {knownRoute && <RobotGame active={gameActive && showGame} />}
-      <div id="content">
+      {/* AgentView renders its own <main>, so only the human view gets one here. */}
+      <ContentRoot id="content" tabIndex={-1}>
         <ErrorBoundary>
           <Suspense fallback={null}>
             {isAgent && knownRoute ? (
@@ -137,7 +181,7 @@ function App() {
             )}
           </Suspense>
         </ErrorBoundary>
-      </div>
+      </ContentRoot>
       {knownRoute && <BackToTop />}
       {knownRoute && <ViewModeToggle view={view} onChange={changeView} hidden={gameActive} />}
     </div>

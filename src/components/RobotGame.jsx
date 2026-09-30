@@ -1,4 +1,5 @@
 import React, { useRef, useEffect, useState, useCallback } from "react";
+import { scrollToInstantly } from "../utils/instantScroll";
 import "../styles/RobotGame.css";
 
 const SCALE    = 2;
@@ -19,6 +20,11 @@ const CELL_COUNT     = 5;
 // displays (or a lighter page that now hits full refresh rate) don't make the
 // avatar fall and move faster than intended.
 const TICK_MS        = 1000 / 60;
+// A drop longer than this kills the avatar. The camera follows instantly, so
+// "fell off the screen" no longer happens on its own; a fixed height keeps
+// falls fatal regardless of CSS scroll-behavior or viewport size. It matches
+// the ~435px the old lagging camera effectively allowed at 900px tall.
+const FALL_DEATH_PX  = 450;
 
 function drawBlob(ctx, x, y, frame, onGround, isIdle) {
   const B  = "#ccd6f6";
@@ -207,7 +213,10 @@ function generateCellLayout(nb, vw, avoidZones = []) {
 const PLATFORM_SELECTORS = [
   ".section-title", ".intro-title", ".intro-desc",
   ".intro-contact", ".joblist-job-title", ".joblist-job-company",
-  ".card-title", ".ending-credits",
+  // .ending-credits is deliberately not a platform: it spans the full width at
+  // the very bottom with nothing to jump to, so landing on it left the avatar
+  // stuck "floating" above the credits with no way to fall or move on.
+  ".card-title",
   "h3", "p", "li",
 ];
 
@@ -243,9 +252,19 @@ const RobotGame = ({ active }) => {
       document.querySelectorAll(sel).forEach((el) => {
         const r = el.getBoundingClientRect();
         if (r.width < 60 || r.height > 100) return;
-                const docTop = r.top + scrollY;
+        // Text that is still faded out (FadeInSection not yet revealed, or a
+        // carousel card clipped out of view) must not act as an invisible floor.
+        if (el.closest(".fade-in-section:not(.is-visible)")) return;
+        let left = r.left, right = r.right;
+        const clip = el.closest(".projects-carousel-viewport");
+        if (clip) {
+          const c = clip.getBoundingClientRect();
+          left = Math.max(left, c.left); right = Math.min(right, c.right);
+          if (right - left < 60) return;
+        }
+        const docTop = r.top + scrollY;
         if (docTop > scrollY + window.innerHeight + 200 || docTop + r.height < scrollY - 200) return;
-        platforms.push({ x: r.left, y: docTop, w: r.width });
+        platforms.push({ x: left, y: docTop, w: right - left });
       });
     });
     return platforms;
@@ -272,14 +291,18 @@ const RobotGame = ({ active }) => {
     tickAccRef.current = 0;
     setCellsCollected(0);
 
+    // scrollTo(0, 0) above may still be animating (CSS smooth scrolling), so
+    // convert rects to document coordinates instead of assuming scrollY is 0.
+    const measureY = window.scrollY;
     const allDomZones  = [];
     const textZones    = [];
     PLATFORM_SELECTORS.forEach((sel) => {
       document.querySelectorAll(sel).forEach((el) => {
         const r = el.getBoundingClientRect();
         if (r.width < 60 || r.height < 4) return;
-        allDomZones.push({ top: r.top - 4, bot: r.bottom + 4 });
-        if (r.height <= 55) textZones.push({ top: r.top - 4, bot: r.bottom + 4 });
+        const top = r.top + measureY - 4, bot = r.bottom + measureY + 4;
+        allDomZones.push({ top, bot });
+        if (r.height <= 55) textZones.push({ top, bot });
       });
     });
     const adjustForText = (docY) => {
@@ -340,6 +363,7 @@ const RobotGame = ({ active }) => {
       status:   "playing",
       spawning: true,
       bounces:  0,
+      fallFrom: b0.docY - BLOB_H,
     };
 
     setGameStatus("playing");
@@ -409,6 +433,9 @@ const RobotGame = ({ active }) => {
         a.frame++;
 
         const b = blocksRef.current[0];
+        // Missed the spawn ledge somehow: hand over to normal physics (which
+        // has a death check) instead of falling forever with no way to lose.
+        if (a.docY > b.docY + 200) { a.spawning = false; a.fallFrom = b.docY - BLOB_H; }
         if (b.alpha > 0.5) {
           const rBot = a.docY + BLOB_H, prev = rBot - a.vy;
           if (a.x + BLOB_W > b.x && a.x < b.x + b.w &&
@@ -456,7 +483,7 @@ const RobotGame = ({ active }) => {
         const rBot = a.docY + BLOB_H, prev = rBot - a.vy;
         if (a.x + BLOB_W > p.x + 2 && a.x < p.x + p.w - 2 &&
             prev <= p.y + 5 && rBot >= p.y - 1 && a.vy >= 0) {
-          a.docY = p.y - BLOB_H; a.vy = 0; a.onGround = true; break;
+          a.docY = p.y - BLOB_H; a.vy = 0; a.onGround = true; a.fallFrom = a.docY; break;
         }
       }
 
@@ -474,10 +501,16 @@ const RobotGame = ({ active }) => {
       }
 
       if (Math.abs(targetScrollY - nextScrollY) > 1) {
-        window.scrollTo({ top: targetScrollY, behavior: "auto" });
+        // Instant, not "auto": auto resolves to the CSS scroll-behavior
+        // (smooth under Bootstrap), and a smooth scroll restarted every tick
+        // lags far behind a falling avatar.
+        scrollToInstantly(targetScrollY);
       }
 
-      if (a.docY - scrollY > canvas.height + 100) {
+      // Use the post-camera scroll position; the tick-start value is stale
+      // after a Home/End key or nav jump and killed a grounded avatar.
+      if (a.docY - a.fallFrom > FALL_DEATH_PX ||
+          a.docY - window.scrollY > canvas.height + 100) {
         a.status = "dead"; setGameStatus("dead"); return;
       }
 

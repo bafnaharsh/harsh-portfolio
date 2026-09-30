@@ -81,6 +81,28 @@ textarea:focus-visible,
   width: 100%;
 }
 
+#content:focus {
+  outline: none;
+}
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 2000;
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: var(--green-bright, #64ffda);
+  color: #0a192f;
+  font-weight: 600;
+  transform: translateY(-150%);
+  transition: transform 0.15s ease;
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
 ::selection {
   background: var(--lightest-navy);
 }

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import KeyboardArrowUpRoundedIcon from "@mui/icons-material/KeyboardArrowUpRounded";
+import { scrollToInstantly, withInstantScroll } from "../utils/instantScroll";
 import "../styles/BackToTop.css";
 
 // How long the "sent" flourish (arrow swap + ring pulse) runs for, in ms.
@@ -65,24 +66,30 @@ const BackToTop = () => {
       document.scrollingElement || document.documentElement || document.body;
 
     // The mobile menu pins <body> with position:fixed; undo that first so the
-    // document can actually scroll, and never let CSS smooth-scroll interfere.
+    // document can actually scroll. CSS smooth-scroll is neutralised per call
+    // (withInstantScroll) rather than by leaving scroll-behavior:auto inline
+    // on <html> for good, which silently killed smooth scrolling for every
+    // later in-page nav link.
     document.body.style.position = "";
     document.body.style.top = "";
     document.body.style.width = "";
-    document.documentElement.style.scrollBehavior = "auto";
-    document.body.style.scrollBehavior = "auto";
-    scroller.style.scrollBehavior = "auto";
+
+    // The button hides itself once at the top, which would drop keyboard focus
+    // onto <body> and send the next Tab to the end of the page. Hand focus to
+    // the first control at the top instead (no scroll; mouse users see no ring).
+    const topTarget = document.querySelector(".navbar-brand");
+    if (topTarget) topTarget.focus({ preventScroll: true });
 
     // The belt-and-braces reset kept from the original fix: every scroll owner
     // gets zeroed, repeatedly, because a single call used to be dropped when
     // the body had just been un-pinned.
-    const resetTop = () => {
-      document.documentElement.scrollTop = 0;
-      document.body.scrollTop = 0;
-      scroller.scrollTop = 0;
-      window.scrollTo(0, 0);
-      window.scroll({ top: 0, left: 0, behavior: "auto" });
-    };
+    const resetTop = () =>
+      withInstantScroll(() => {
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
+        scroller.scrollTop = 0;
+        window.scrollTo(0, 0);
+      });
 
     // Instant path: hammer every scroll owner over ~150ms, because a single
     // call used to be dropped when the body had only just been un-pinned.
@@ -151,7 +158,7 @@ const BackToTop = () => {
       }
       const t = Math.min(1, (now - startTime) / duration);
       if (t < 1) {
-        window.scrollTo(0, start * (1 - easeInOutCubic(t)));
+        scrollToInstantly(start * (1 - easeInOutCubic(t)));
         expected = window.scrollY; // read back, so clamping/rounding is ours too
         rafRef.current = requestAnimationFrame(step);
         return;

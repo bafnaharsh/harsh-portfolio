@@ -11,14 +11,19 @@ function FadeInSection({ delay, children }) {
     const node = domRef.current;
     if (!node || !supportsIO) return;
 
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          setVisible(true);
-          observer.unobserve(node);
-        }
-      });
-    });
+    // Reveal once the block is ~10% of a screen inside the viewport rather
+    // than at its first pixel, so the fade plays where it can be seen.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setVisible(true);
+            observer.unobserve(node);
+          }
+        });
+      },
+      { rootMargin: "0px 0px -10% 0px" }
+    );
 
     observer.observe(node);
     return () => observer.disconnect();

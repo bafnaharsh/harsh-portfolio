@@ -492,7 +492,7 @@ const AsciiPortrait = () => {
         width: `${size}px`,
         height: `${size}px`,
         cursor: reduceMotion ? "default" : "crosshair",
-        touchAction: "pan-y",
+        touchAction: "pan-y pinch-zoom",
       }}
     />
   );

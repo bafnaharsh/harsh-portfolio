@@ -42,8 +42,12 @@ const ScrollProgress = () => {
 
     // FadeInSection starts blocks at translateY(20px), which adds scrollable
     // overflow without resizing <body>; when the reveal transition ends that
-    // overflow disappears, so re-measure then as well.
-    document.addEventListener("transitionend", onResize, { passive: true });
+    // overflow disappears, so re-measure then as well (only for that
+    // transition: card hovers, the nav and the dots fire transitionend too).
+    const onTransitionEnd = (e) => {
+      if (e.propertyName === "transform" && e.target.classList?.contains("fade-in-section")) onResize();
+    };
+    document.addEventListener("transitionend", onTransitionEnd, { passive: true });
 
     let observer = null;
     if (typeof ResizeObserver !== "undefined") {
@@ -59,7 +63,7 @@ const ScrollProgress = () => {
     return () => {
       if (frame) cancelAnimationFrame(frame);
       if (observer) observer.disconnect();
-      document.removeEventListener("transitionend", onResize);
+      document.removeEventListener("transitionend", onTransitionEnd);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
     };

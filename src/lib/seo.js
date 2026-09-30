@@ -96,7 +96,9 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").repl
  */
 export function staticHeadHtml() {
   const home = routeMeta("/");
-  const og = `${SITE_URL}/og-image.png`;
+  // New filename (was og-image.png) so LinkedIn/X/WhatsApp re-fetch the card.
+  const og = `${SITE_URL}/og-image.jpg`;
+  const ogAlt = `${profile.name}, ${profile.role}: pixel-art blob standing on the name, portfolio at ${new URL(SITE_URL).host}`;
   return [
     `<title>${esc(home.title)}</title>`,
     `<meta name="description" content="${esc(home.description)}" />`,
@@ -115,9 +117,11 @@ export function staticHeadHtml() {
     `<meta property="og:title" content="${esc(home.title)}" />`,
     `<meta property="og:description" content="${esc(meta.ogDescription)}" />`,
     `<meta property="og:image" content="${og}" />`,
+    `<meta property="og:image:secure_url" content="${og}" />`,
+    `<meta property="og:image:type" content="image/jpeg" />`,
     `<meta property="og:image:width" content="1200" />`,
     `<meta property="og:image:height" content="630" />`,
-    `<meta property="og:image:alt" content="${esc(home.title)}" />`,
+    `<meta property="og:image:alt" content="${esc(ogAlt)}" />`,
     `<meta property="og:url" content="${home.canonical}" />`,
     ``,
     `<!-- Twitter -->`,
@@ -125,6 +129,7 @@ export function staticHeadHtml() {
     `<meta name="twitter:title" content="${esc(home.title)}" />`,
     `<meta name="twitter:description" content="${esc(meta.twitterDescription)}" />`,
     `<meta name="twitter:image" content="${og}" />`,
+    `<meta name="twitter:image:alt" content="${esc(ogAlt)}" />`,
     ``,
     `<!-- Structured data: Person (identity facts, independent of React) -->`,
     `<script type="application/ld+json">${JSON.stringify(personJsonLd())}</script>`,

@@ -6,11 +6,18 @@
     <meta name="robots" content="noindex" />
     <meta name="theme-color" content="#0a192f" />
     <title>Page not found — Harsh Bafna</title>
-    <link rel="icon" href="/favicon.ico" sizes="any" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=NTR&display=swap" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href="/fonts/NTR-Regular.woff2" as="font" type="font/woff2" crossorigin />
     <style>
+      @font-face {
+        font-family: "NTR";
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url("/fonts/NTR-Regular.woff2") format("woff2");
+      }
       :root {
         --navy: #0a192f;
         --lightest-navy: #233554;

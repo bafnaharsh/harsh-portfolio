@@ -2,7 +2,9 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.json" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0a192f" />
@@ -12,14 +14,15 @@
          portfolioHead plugin in vite.config.js (see src/lib/seo.js). -->
     <!--%PORTFOLIO_HEAD%-->
 
-    <!-- Fonts: preconnect + non-blocking stylesheet -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Font: self-hosted NTR (latin subset), declared in src/index.css.
+         Preloaded so it is usually ready before first paint. -->
     <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=NTR&display=swap"
+      rel="preload"
+      href="/fonts/NTR-Regular.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
-
   </head>
   <body>
     <div id="root"></div>

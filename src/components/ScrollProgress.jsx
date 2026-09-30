@@ -8,12 +8,19 @@ const ScrollProgress = () => {
 
   useEffect(() => {
     let frame = 0;
+    // Scrollable distance, cached: reading scrollHeight on every scroll (and
+    // synchronously during mount) forced a layout. It is re-measured only when
+    // the page's size can have changed: body resize (ResizeObserver) or window
+    // resize. -1 means "not measured yet".
+    let docHeight = -1;
+    const measure = () => {
+      docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    };
 
     const update = () => {
       frame = 0;
+      if (docHeight < 0) measure();
       const scrollTop = window.scrollY;
-      const docHeight =
-        document.documentElement.scrollHeight - window.innerHeight;
       const pct = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
       // Quantise to 0.25% so a scroll that barely moves does not re-render
       // (React bails out when the value is unchanged). 0.25% of a 1280px bar
@@ -27,13 +34,34 @@ const ScrollProgress = () => {
       if (!frame) frame = requestAnimationFrame(update);
     };
 
-    update();
+    // Invalidate the cache and repaint on the next frame.
+    const onResize = () => {
+      docHeight = -1;
+      onScroll();
+    };
+
+    // FadeInSection starts blocks at translateY(20px), which adds scrollable
+    // overflow without resizing <body>; when the reveal transition ends that
+    // overflow disappears, so re-measure then as well.
+    document.addEventListener("transitionend", onResize, { passive: true });
+
+    let observer = null;
+    if (typeof ResizeObserver !== "undefined") {
+      // Fires once on observe() as well, which covers the first measurement.
+      observer = new ResizeObserver(onResize);
+      observer.observe(document.body);
+    }
+
+    // First read deferred to a frame so it does not force layout during mount.
+    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
     return () => {
       if (frame) cancelAnimationFrame(frame);
+      if (observer) observer.disconnect();
+      document.removeEventListener("transitionend", onResize);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("resize", onResize);
     };
   }, []);
 

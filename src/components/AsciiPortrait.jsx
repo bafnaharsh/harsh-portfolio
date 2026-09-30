@@ -112,6 +112,12 @@ const createParticles = (data) => {
   return particles;
 };
 
+const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
+const getReduceMotion = () =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia(REDUCE_QUERY).matches;
+
 const AsciiPortrait = () => {
   const canvasRef = useRef(null);
   const mouseRef = useRef({ x: -1000, y: -1000, active: false });
@@ -122,6 +128,17 @@ const AsciiPortrait = () => {
   // without a state update (and therefore without a re-render + effect churn).
   const kickRef = useRef(null);
   const [size, setSize] = useState(() => calculateSize(window.innerWidth));
+  // Under prefers-reduced-motion there is no fly-in and no pointer scatter: the
+  // settled portrait is painted once, synchronously, and nothing loops.
+  const [reduceMotion, setReduceMotion] = useState(getReduceMotion);
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const mql = window.matchMedia(REDUCE_QUERY);
+    const onChange = () => setReduceMotion(mql.matches);
+    mql.addEventListener("change", onChange);
+    return () => mql.removeEventListener("change", onChange);
+  }, []);
 
   useEffect(() => {
     const updateSize = () => {
@@ -138,6 +155,13 @@ const AsciiPortrait = () => {
     const apply = (data) => {
       if (cancelled) return;
       particlesRef.current = createParticles(data);
+      if (reduceMotion) {
+        // Static mode ignores the clock; no reason to wait for fonts either,
+        // the canvas draws in the generic monospace face.
+        startTimeRef.current = performance.now();
+        if (kickRef.current) kickRef.current();
+        return;
+      }
       // Not started yet: draw() idles until the clock is set below.
       startTimeRef.current = null;
       whenFontsSettled().then(() => {
@@ -164,7 +188,7 @@ const AsciiPortrait = () => {
     return () => {
       cancelled = true;
     };
-  }, [size]);
+  }, [size, reduceMotion]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -182,6 +206,29 @@ const AsciiPortrait = () => {
     ctx.font = `${fontSize}px monospace`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
+
+    if (reduceMotion) {
+      // Paint every glyph at its resting place and alpha, once. Called again
+      // only when the data arrives (kick) or the size changes (effect re-run).
+      const paintStatic = () => {
+        const particles = particlesRef.current;
+        ctx.clearRect(0, 0, size, size);
+        for (let level = 1; level < ALPHA_LEVELS; level++) {
+          ctx.fillStyle = LEVEL_STYLES[level];
+          for (let i = 0; i < particles.length; i++) {
+            const p = particles[i];
+            const a = p.baseAlpha;
+            const l = a >= 1 ? ALPHA_LEVELS - 1 : a > 0 ? Math.round(a * (ALPHA_LEVELS - 1)) : 0;
+            if (l === level) ctx.fillText(p.char, p.targetX, p.targetY);
+          }
+        }
+      };
+      kickRef.current = paintStatic;
+      paintStatic();
+      return () => {
+        kickRef.current = null;
+      };
+    }
 
     const maxDist = size * 0.2; // Proportional to size
     const maxDistSq = maxDist * maxDist;
@@ -383,13 +430,14 @@ const AsciiPortrait = () => {
       start();
     };
 
+    // Passive and never cancelled: a finger dragged over the portrait still
+    // scatters it, but the page keeps scrolling (touch-action: pan-y below).
     const handleTouchMove = (e) => {
       const rect = canvas.getBoundingClientRect();
       const touch = e.touches[0];
       mouseTargetRef.current.x = touch.clientX - rect.left;
       mouseTargetRef.current.y = touch.clientY - rect.top;
       mouseRef.current.active = true;
-      if (e.cancelable) e.preventDefault();
       start();
     };
 
@@ -406,7 +454,7 @@ const AsciiPortrait = () => {
 
     canvas.addEventListener("mousemove", handleMouseMove);
     canvas.addEventListener("mouseleave", handleLeave);
-    canvas.addEventListener("touchmove", handleTouchMove, { passive: false });
+    canvas.addEventListener("touchmove", handleTouchMove, { passive: true });
     canvas.addEventListener("touchend", handleLeave);
     document.addEventListener("visibilitychange", handleVisibility);
 
@@ -434,7 +482,7 @@ const AsciiPortrait = () => {
       canvas.removeEventListener("touchend", handleLeave);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [size]);
+  }, [size, reduceMotion]);
 
   return (
     <canvas
@@ -443,8 +491,8 @@ const AsciiPortrait = () => {
       style={{
         width: `${size}px`,
         height: `${size}px`,
-        cursor: "crosshair",
-        touchAction: "none",
+        cursor: reduceMotion ? "default" : "crosshair",
+        touchAction: "pan-y",
       }}
     />
   );

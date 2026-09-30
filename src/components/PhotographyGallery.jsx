@@ -9,6 +9,17 @@ import { photos as sharedPhotos, photographyDescription } from "../data/photos";
 // Gallery shows the collection in reverse of the homepage strip.
 const photos = [...sharedPhotos].reverse();
 
+// srcset from the <name>-<W>w.webp variants plus the full-size original.
+const srcSetFor = (photo) =>
+  [
+    ...(photo.variants || []).map((w) => `${photo.src.replace(/\.webp$/, `-${w}w.webp`)} ${w}w`),
+    `${photo.src} ${photo.width}w`,
+  ].join(", ");
+
+// Rendered width of .gallery-image: 1 column <=480px, else 2 columns in a
+// 1000px-max page (measured; slightly generous between 769 and 999px).
+const GALLERY_SIZES = "(max-width: 480px) calc(100vw - 108px), (max-width: 999px) calc(50vw - 30px), 470px";
+
 const PhotographyGallery = () => {
   const [hiddenPhotos, setHiddenPhotos] = useState(() => new Set());
   const [lightboxIndex, setLightboxIndex] = useState(null);
@@ -17,8 +28,8 @@ const PhotographyGallery = () => {
   return (
     <div className="art-gallery-page">
       <div className="section-header">
-        <Link to="/" className="back-button">
-          <ArrowBackRoundedIcon />
+        <Link to="/" className="back-button" aria-label="Back to home">
+          <ArrowBackRoundedIcon aria-hidden="true" />
         </Link>
         <h1 className="section-title">/ photography</h1>
       </div>
@@ -43,6 +54,8 @@ const PhotographyGallery = () => {
             >
               <img
                 src={photo.src}
+                srcSet={srcSetFor(photo)}
+                sizes={GALLERY_SIZES}
                 alt={photo.title}
                 className="gallery-image"
                 width={photo.width}

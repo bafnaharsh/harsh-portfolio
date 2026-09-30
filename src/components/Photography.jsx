@@ -5,6 +5,18 @@ import Lightbox from "./Lightbox";
 import { Link } from "react-router-dom";
 import { photos, photographyDescription } from "../data/photos";
 
+// srcset from the <name>-<W>w.webp variants plus the full-size original.
+const srcSetFor = (photo) =>
+  [
+    ...(photo.variants || []).map((w) => `${photo.src.replace(/\.webp$/, `-${w}w.webp`)} ${w}w`),
+    `${photo.src} ${photo.width}w`,
+  ].join(", ");
+
+// Rendered width of .photography-image: 1 column <=480px, 2 columns <=768px,
+// 3 columns in a 1000px-max container above that (measured, see Photography.css).
+const GRID_SIZES =
+  "(max-width: 480px) calc(100vw - 68px), (max-width: 768px) calc(50vw - 44px), (max-width: 999px) calc(33.4vw - 36px), 320px";
+
 const Photography = () => {
   const [hiddenPhotos, setHiddenPhotos] = useState(() => new Set());
   const [lightboxIndex, setLightboxIndex] = useState(null);
@@ -40,6 +52,8 @@ const Photography = () => {
               >
                 <img
                   src={photo.src}
+                  srcSet={srcSetFor(photo)}
+                  sizes={GRID_SIZES}
                   alt={photo.title}
                   className="photography-image"
                   width={photo.width}

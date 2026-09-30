@@ -274,13 +274,16 @@ export const portfolio = {
   photography: {
     description:
       "A small collection of photos, gathered from travel, streets, and quiet everyday frames.",
+    // `variants`: widths of the <name>-<W>w.webp copies made by
+    // scripts/optimize-images.mjs, used for the grid srcset. `src` stays the
+    // full-size original (Lightbox, markdown, agent view).
     photos: [
-      { src: "/assets/photography/kediler.webp", title: "street cats", width: 671, height: 1200 },
-      { src: "/assets/photography/IMG_20210428_183550.webp", title: "evening frame", width: 1197, height: 1600 },
-      { src: "/assets/photography/IMG_20210420_100741_174.webp", title: "open sky", width: 720, height: 1280 },
-      { src: "/assets/photography/IMG_20210409_171430.webp", title: "quiet corner", width: 907, height: 1600 },
-      { src: "/assets/photography/IMG_20210329_082927_984.webp", title: "morning light", width: 1280, height: 612 },
-      { src: "/assets/photography/1000014681~3.webp", title: "city texture", width: 1205, height: 1600 },
+      { src: "/assets/photography/kediler.webp", title: "street cats", width: 671, height: 1200, variants: [480] },
+      { src: "/assets/photography/IMG_20210428_183550.webp", title: "evening frame", width: 1197, height: 1600, variants: [480, 800] },
+      { src: "/assets/photography/IMG_20210420_100741_174.webp", title: "open sky", width: 720, height: 1280, variants: [480] },
+      { src: "/assets/photography/IMG_20210409_171430.webp", title: "quiet corner", width: 907, height: 1600, variants: [480, 800] },
+      { src: "/assets/photography/IMG_20210329_082927_984.webp", title: "morning light", width: 1280, height: 612, variants: [480, 800] },
+      { src: "/assets/photography/1000014681~3.webp", title: "city texture", width: 1205, height: 1600, variants: [480, 800] },
     ],
   },
 

@@ -5,15 +5,17 @@ import { portfolio } from "../data/portfolio";
 
 const Credits = () => {
   return (
-    <FadeInSection>
-      <div id="credits">
-        <div className="ending-credits">
-          {portfolio.credits.map((line) => (
-            <div key={line}>{line}</div>
-          ))}
+    <footer>
+      <FadeInSection>
+        <div id="credits">
+          <div className="ending-credits">
+            {portfolio.credits.map((line) => (
+              <div key={line}>{line}</div>
+            ))}
+          </div>
         </div>
-      </div>
-    </FadeInSection>
+      </FadeInSection>
+    </footer>
   );
 };
 

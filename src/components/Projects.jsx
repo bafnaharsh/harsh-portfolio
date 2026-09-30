@@ -67,6 +67,9 @@ const Projects = () => {
   const [index, setIndex] = useState(0);
   const [activeCert, setActiveCert] = useState(null);
   const canSlide = projects.length > visibleCount;
+  // At <=768px (visibleCount 1) Projects.css stacks every card, so all of them
+  // are on screen; only the sliding layout has off-screen cards.
+  const stacked = visibleCount === 1;
 
   // Furthest the first visible card can go without revealing empty space.
   const maxIndex = Math.max(0, projects.length - visibleCount);
@@ -176,11 +179,15 @@ const Projects = () => {
                 const ProjectIcon = project.icon;
                 const isVisible =
                   i >= clampedIndex && i < clampedIndex + visibleCount;
+                // Cards clipped out of the carousel window are removed from the
+                // tab order and the accessibility tree until they slide in.
+                const offscreen = canSlide && !stacked && !isVisible;
                 return (
                   <li
                     className={`projects-card${isVisible ? " projects-card--active" : ""}`}
                     key={project.title}
-                    aria-hidden={canSlide && !isVisible ? "true" : undefined}
+                    aria-hidden={offscreen ? "true" : undefined}
+                    inert={offscreen || undefined}
                   >
                     <FadeInSection delay={(i + 1) * 100 + "ms"}>
                       <div className="card-header">

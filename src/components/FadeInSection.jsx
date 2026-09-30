@@ -3,7 +3,10 @@ import React, { useState, useRef, useEffect, memo } from "react";
 // If IntersectionObserver isn't available, content is shown immediately.
 const supportsIO = typeof IntersectionObserver !== "undefined";
 
-function FadeInSection({ delay, children }) {
+// `as` picks the element that fades (default <div>). Pass as="li" inside a
+// <ul> so the list keeps <li> as its direct children.
+function FadeInSection({ as, delay, children }) {
+  const Tag = as || "div";
   const [isVisible, setVisible] = useState(!supportsIO);
   const domRef = useRef();
 
@@ -30,13 +33,13 @@ function FadeInSection({ delay, children }) {
   }, []);
 
   return (
-    <div
+    <Tag
       className={`fade-in-section ${isVisible ? "is-visible" : ""}`}
       style={{ transitionDelay: delay }}
       ref={domRef}
     >
       {children}
-    </div>
+    </Tag>
   );
 }
 

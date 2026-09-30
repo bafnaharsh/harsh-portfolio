@@ -38,8 +38,8 @@ const About = () => {
             {about.techIntro}
             <ul className="tech-stack">
               {about.techStack.map((techItem, i) => (
-                <FadeInSection key={i} delay={(i + 1) * 100 + "ms"}>
-                  <li>{techItem}</li>
+                <FadeInSection as="li" key={i} delay={(i + 1) * 100 + "ms"}>
+                  {techItem}
                 </FadeInSection>
               ))}
             </ul>

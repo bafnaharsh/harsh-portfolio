@@ -106,6 +106,13 @@
   z-index: 3;
 }
 
+/* --slate on the --lightest-navy hover background is 3.97:1 (fails AA body
+   text); --light-slate is 5.83:1. */
+.projects-card:hover .card-desc,
+.projects-card:hover .card-tech {
+  color: var(--light-slate);
+}
+
 /* Off-screen cards fade back so the visible slide reads as the focus. */
 .projects-grid--carousel > .projects-card {
   opacity: 0.4;
@@ -176,10 +183,12 @@
   margin-top: 26px;
 }
 
+/* 16px gap = 24px dot pitch, so each dot's 24px-wide hit area (below) sits
+   beside its neighbour's without overlapping (WCAG 2.5.8 target size). */
 .projects-carousel-dots {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 16px;
 }
 
 .projects-carousel-dot {
@@ -195,12 +204,12 @@
     background-color 0.3s ease;
 }
 
-/* 8px dots are hard to hit; extend the clickable area to ~44px tall without
-   drawing anything or changing the row's layout. */
+/* 8px dots are hard to hit; extend the clickable area to 24px wide x 44px
+   tall without drawing anything or changing the dot's visual size. */
 .projects-carousel-dot::after {
   content: "";
   position: absolute;
-  inset: -18px -6px;
+  inset: -18px -8px;
 }
 
 .projects-carousel-dot:hover {

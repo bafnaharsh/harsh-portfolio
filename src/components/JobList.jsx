@@ -144,8 +144,8 @@ const JobList = () => {
             </div>
             <ul className="job-description">
               {experienceItems[key]["desc"].map((descItem, descIndex) => (
-                <FadeInSection key={descIndex} delay={(descIndex + 1) * 100 + "ms"}>
-                  <li>{descItem}</li>
+                <FadeInSection as="li" key={descIndex} delay={(descIndex + 1) * 100 + "ms"}>
+                  {descItem}
                 </FadeInSection>
               ))}
             </ul>

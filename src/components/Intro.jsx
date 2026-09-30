@@ -16,8 +16,17 @@ const emailAddress = links.email.replace(/^mailto:/i, "");
 // First page of public/HarshBafna.pdf — see scripts/generate-previews.mjs.
 const resumeShot = { src: "/previews/resume.webp", width: 396, height: 560 };
 
+const fullGreeting = `${profile.greeting.before}${profile.greeting.name}${profile.greeting.after}`;
+
+// Read once at mount: the typing effect only runs on first paint anyway.
+const prefersReducedMotion = () =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 const Intro = () => {
   const [showResume, setShowResume] = useState(false);
+  const [reduceMotion] = useState(prefersReducedMotion);
 
   return (
     <div id="intro">
@@ -25,10 +34,16 @@ const Intro = () => {
         <AsciiPortrait />
       </div>
       <div className="intro-block">
-        <h1 className="intro-title">
+        {/* aria-label gives screen readers the whole greeting at once instead of
+            the partial strings the typing animation passes through. */}
+        <h1 className="intro-title" aria-label={fullGreeting}>
           {profile.greeting.before}
-          <span className="intro-name">
-            <TypeAnimation sequence={[profile.greeting.name]} wrapper="span" cursor={false} repeat={0} />
+          <span className="intro-name" aria-hidden="true">
+            {reduceMotion ? (
+              <span>{profile.greeting.name}</span>
+            ) : (
+              <TypeAnimation sequence={[profile.greeting.name]} wrapper="span" cursor={false} repeat={0} />
+            )}
           </span>
           {profile.greeting.after}
           <span className="intro-cursor" aria-hidden="true">|</span>

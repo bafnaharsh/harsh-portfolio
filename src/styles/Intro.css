@@ -54,6 +54,12 @@
   50% { opacity: 0; }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .intro-cursor {
+    animation: none;
+  }
+}
+
 .intro-name {
   font-family: "NTR", sans-serif;
   color: var(--green-bright);

@@ -1,6 +1,7 @@
 // Local regression check: every route on hard refresh + the game-mode checklist.
 //
 //   node scripts/verify.mjs [baseUrl]      (default http://localhost:8888)
+//   CHROMIUM_PATH=/path/to/chrome node scripts/verify.mjs [baseUrl]
 //
 // Prints one PASS/FAIL line per step and exits non-zero on any failure.
 // Requires the site to already be running at baseUrl (e.g. `netlify serve`).
@@ -28,7 +29,11 @@ const ROUTES = [
   ["/photography?view=agent", (d) => d.status === 200],
 ];
 
-const browser = await chromium.launch();
+// CHROMIUM_PATH points at an existing Chrome/Chromium when Playwright's bundled
+// browser is not installed on this machine.
+const browser = await chromium.launch(
+  process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}
+);
 
 async function open(width, height) {
   const ctx = await browser.newContext({ viewport: { width, height } });

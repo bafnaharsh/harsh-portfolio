@@ -1,28 +1,47 @@
-// Image optimiser for the portfolio's photography strip and the about photo.
-//
-// Uses headless Chromium (Playwright, already a devDependency) as the image
-// codec: the source file is decoded via a data: URL, drawn into a <canvas>
-// with step-wise halving for clean downscaling, then re-encoded with
-// canvas.toDataURL("image/webp", quality). No extra npm packages needed.
+// Image optimiser for the photography strip/gallery, the about photo and the
+// JSON-LD profile image. Idempotent: running it twice changes nothing.
 //
 // Usage:
-//   node scripts/optimize-images.mjs                 # optimise in place (writes .webp next to sources)
-//   node scripts/optimize-images.mjs --dry-run       # report what would be written, write nothing
+//   node scripts/optimize-images.mjs              # create missing outputs, skip up-to-date ones
+//   node scripts/optimize-images.mjs --dry-run    # report what would be written, write nothing
+//   node scripts/optimize-images.mjs --force      # rebuild responsive variants that already exist
 //   node scripts/optimize-images.mjs --dims <file…>  # print real pixel dimensions of image files
+//   CHROMIUM_PATH=/path/to/chrome node scripts/optimize-images.mjs   # use an existing Chrome
 //
-// Targets: photography → longest side <= 1600px (never upscaled), quality 0.82;
-//          public/assets/about-harsh.webp → 600x600, quality 0.85.
-// Aspect ratio is preserved by scaling the longest side to the cap and rounding
-// the short side with Math.round. Originals are NOT deleted by this script.
+// What it does (all under public/):
+//   1. Sources: assets/photography/*.{jpg,jpeg,png,gif} with no .webp of the same
+//      name yet are converted once to <name>.webp (longest side <= 1600px, q 0.82).
+//      An existing <name>.webp is the "original" and is never re-encoded.
+//   2. Variants: for every original assets/photography/<name>.webp it writes
+//      <name>-<W>w.webp for W in VARIANT_WIDTHS that are smaller than the original
+//      (never upscaled), at q 0.8. A variant is always generated from the original,
+//      never from another variant, and is skipped when it already exists (so the
+//      loss never compounds on re-runs). Use --force after replacing an original.
+//      After adding or changing a photo, copy the printed `variants: [...]` array
+//      into that photo's entry in src/data/portfolio.js (photography.photos); the
+//      grid <img>s build srcset from it. The Lightbox keeps the full-size original.
+//   3. assets/about-harsh.webp -> 600x600 q 0.85, and profile.webp -> longest side
+//      <= 800px q 0.72. Both are re-encoded in place ONLY when they are larger than
+//      the target, so an already-optimised file is left untouched.
+//
+// Chromium (Playwright, already a devDependency) is the codec: each file is
+// decoded from a data: URL, drawn into a <canvas> with step-wise halving for
+// clean downscaling, then re-encoded with canvas.toDataURL("image/webp", q).
+// No extra npm packages needed.
 
 import { chromium } from "playwright";
-import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { extname, basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const PHOTO_DIR = join(ROOT, "public", "assets", "photography");
 const ABOUT_FILE = join(ROOT, "public", "assets", "about-harsh.webp");
+const PROFILE_FILE = join(ROOT, "public", "profile.webp");
+
+const VARIANT_WIDTHS = [480, 800];
+const VARIANT_QUALITY = 0.8;
+const VARIANT_RE = /-\d+w\.webp$/i;
 
 const MIME = {
   ".jpg": "image/jpeg",
@@ -37,7 +56,7 @@ const toDataUrl = (file) => {
   return `data:${type};base64,${readFileSync(file).toString("base64")}`;
 };
 
-// Decode + re-encode inside the page. `plan` is either {maxSide} or {width,height}.
+// Decode + re-encode inside the page. `plan` is {maxSide}, {width} or {width,height}.
 async function encode(page, dataUrl, plan, quality) {
   return page.evaluate(
     async ({ dataUrl, plan, quality }) => {
@@ -56,6 +75,9 @@ async function encode(page, dataUrl, plan, quality) {
       if (plan.width && plan.height) {
         tw = plan.width;
         th = plan.height;
+      } else if (plan.width) {
+        tw = Math.min(plan.width, sw); // never upscale
+        th = Math.round((sh * tw) / sw);
       } else {
         const long = Math.max(sw, sh);
         if (long <= plan.maxSide) {
@@ -112,7 +134,7 @@ async function encode(page, dataUrl, plan, quality) {
   );
 }
 
-async function readDims(page, dataUrl) {
+async function readDims(page, file) {
   return page.evaluate(async (url) => {
     const img = new Image();
     await new Promise((ok, fail) => {
@@ -121,63 +143,83 @@ async function readDims(page, dataUrl) {
       img.src = url;
     });
     return { w: img.naturalWidth, h: img.naturalHeight };
-  }, dataUrl);
+  }, toDataUrl(file));
 }
 
 const args = process.argv.slice(2);
 const dryRun = args.includes("--dry-run");
+const force = args.includes("--force");
 const dimsIdx = args.indexOf("--dims");
 
-const browser = await chromium.launch();
+const browser = await chromium.launch(
+  process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}
+);
 const page = await browser.newPage();
 await page.goto("about:blank");
 
 if (dimsIdx !== -1) {
-  const files = args.slice(dimsIdx + 1);
-  for (const f of files) {
+  for (const f of args.slice(dimsIdx + 1)) {
     const abs = resolve(f);
-    const { w, h } = await readDims(page, toDataUrl(abs));
+    const { w, h } = await readDims(page, abs);
     console.log(`${basename(abs)}\t${w}x${h}\t${statSync(abs).size} bytes`);
   }
   await browser.close();
   process.exit(0);
 }
 
-const jobs = [];
-for (const name of readdirSync(PHOTO_DIR)) {
-  if (!MIME[extname(name).toLowerCase()]) continue;
-  if (extname(name).toLowerCase() === ".webp") continue; // already optimised output
-  jobs.push({
-    src: join(PHOTO_DIR, name),
-    dst: join(PHOTO_DIR, basename(name, extname(name)) + ".webp"),
-    plan: { maxSide: 1600 },
-    quality: 0.82,
-  });
-}
-jobs.push({ src: ABOUT_FILE, dst: ABOUT_FILE, plan: { width: 600, height: 600 }, quality: 0.85 });
-
-const results = [];
-for (const job of jobs) {
-  const before = statSync(job.src).size;
-  const r = await encode(page, toDataUrl(job.src), job.plan, job.quality);
+let written = 0;
+let skipped = 0;
+async function run(src, dst, plan, quality) {
+  const before = statSync(src).size;
+  const r = await encode(page, toDataUrl(src), plan, quality);
   const buf = Buffer.from(r.b64, "base64");
-  if (!dryRun) writeFileSync(job.dst, buf);
-  results.push({
-    src: basename(job.src),
-    dst: basename(job.dst),
-    from: `${r.sw}x${r.sh}`,
-    to: `${r.tw}x${r.th}`,
-    before,
-    after: buf.length,
-  });
+  if (!dryRun) writeFileSync(dst, buf);
+  written++;
   console.log(
-    `${basename(job.src)} ${r.sw}x${r.sh} ${before}B  ->  ${basename(job.dst)} ${r.tw}x${r.th} ${buf.length}B`
+    `${dryRun ? "[dry] " : ""}${basename(src)} ${r.sw}x${r.sh} ${before}B  ->  ${basename(dst)} ${r.tw}x${r.th} ${buf.length}B`
   );
+  return r;
+}
+const skip = (file, why) => {
+  skipped++;
+  console.log(`skip ${basename(file)} (${why})`);
+};
+
+// 1. One-off conversion of non-webp sources into originals.
+for (const name of readdirSync(PHOTO_DIR)) {
+  const ext = extname(name).toLowerCase();
+  if (!MIME[ext] || ext === ".webp") continue;
+  const src = join(PHOTO_DIR, name);
+  const dst = join(PHOTO_DIR, basename(name, extname(name)) + ".webp");
+  if (existsSync(dst)) skip(dst, "original webp already exists");
+  else await run(src, dst, { maxSide: 1600 }, 0.82);
 }
 
-const tb = results.reduce((a, r) => a + r.before, 0);
-const ta = results.reduce((a, r) => a + r.after, 0);
-console.log(`TOTAL ${tb}B -> ${ta}B  (saved ${tb - ta}B, ${((1 - ta / tb) * 100).toFixed(1)}%)`);
-console.log(JSON.stringify(results, null, 1));
+// 2. Responsive variants from each original.
+const summary = [];
+for (const name of readdirSync(PHOTO_DIR).sort()) {
+  if (extname(name).toLowerCase() !== ".webp" || VARIANT_RE.test(name)) continue;
+  const src = join(PHOTO_DIR, name);
+  const { w, h } = await readDims(page, src);
+  const variants = VARIANT_WIDTHS.filter((vw) => vw < w);
+  for (const vw of variants) {
+    const dst = join(PHOTO_DIR, `${basename(name, ".webp")}-${vw}w.webp`);
+    if (!force && existsSync(dst)) skip(dst, "already exists");
+    else await run(src, dst, { width: vw }, VARIANT_QUALITY);
+  }
+  summary.push(`${name} ${w}x${h}  variants: ${JSON.stringify(variants)}`);
+}
+
+// 3. Single-size images, re-encoded in place only while larger than the target.
+const about = await readDims(page, ABOUT_FILE);
+if (about.w <= 600 && about.h <= 600) skip(ABOUT_FILE, `already ${about.w}x${about.h}`);
+else await run(ABOUT_FILE, ABOUT_FILE, { width: 600, height: 600 }, 0.85);
+
+const profile = await readDims(page, PROFILE_FILE);
+if (Math.max(profile.w, profile.h) <= 800) skip(PROFILE_FILE, `already ${profile.w}x${profile.h}`);
+else await run(PROFILE_FILE, PROFILE_FILE, { maxSide: 800 }, 0.72);
+
+console.log(`\n${written} written, ${skipped} skipped${dryRun ? " (dry run)" : ""}`);
+console.log("portfolio.js photography.photos variants:\n  " + summary.join("\n  "));
 
 await browser.close();

@@ -1,14 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "../styles/Projects.css";
 import "../styles/Certificates.css";
-import StorageRoundedIcon from "@mui/icons-material/StorageRounded";
-import TravelExploreRoundedIcon from "@mui/icons-material/TravelExploreRounded";
-import MarkEmailReadRoundedIcon from "@mui/icons-material/MarkEmailReadRounded";
-import CrisisAlertRoundedIcon from "@mui/icons-material/CrisisAlertRounded";
-import ShowChartRoundedIcon from "@mui/icons-material/ShowChartRounded";
-import ArrowBackIosNewRoundedIcon from "@mui/icons-material/ArrowBackIosNewRounded";
-import ArrowForwardIosRoundedIcon from "@mui/icons-material/ArrowForwardIosRounded";
-import NorthEastRoundedIcon from "@mui/icons-material/NorthEastRounded";
+import { StorageRoundedIcon, TravelExploreRoundedIcon, MarkEmailReadRoundedIcon, CrisisAlertRoundedIcon, ShowChartRoundedIcon, ArrowBackIosNewRoundedIcon, ArrowForwardIosRoundedIcon, NorthEastRoundedIcon } from "./Icons";
 import FadeInSection from "./FadeInSection";
 import PdfViewerModal from "./PdfViewerModal";
 import { certificates } from "../data/certificates";
@@ -158,7 +151,7 @@ const Projects = () => {
               onClick={() => move(-1)}
               aria-label="Previous projects"
             >
-              <ArrowBackIosNewRoundedIcon sx={{ fontSize: 18 }} />
+              <ArrowBackIosNewRoundedIcon fontSize={18} />
             </button>
           )}
 
@@ -192,7 +185,7 @@ const Projects = () => {
                     <FadeInSection delay={(i + 1) * 100 + "ms"}>
                       <div className="card-header">
                         <div className="project-icon">
-                          <ProjectIcon sx={{ fontSize: 35 }} />
+                          <ProjectIcon fontSize={35} />
                         </div>
                         <div className="project-company">{project.company}</div>
                       </div>
@@ -214,7 +207,7 @@ const Projects = () => {
               onClick={() => move(1)}
               aria-label="Next projects"
             >
-              <ArrowForwardIosRoundedIcon sx={{ fontSize: 18 }} />
+              <ArrowForwardIosRoundedIcon fontSize={18} />
             </button>
           )}
         </div>
@@ -264,12 +257,12 @@ const Projects = () => {
                     title={`View ${cert.title} certificate`}
                   >
                   <span className="cert-pill-icon">
-                    <CertIcon sx={{ fontSize: 18 }} />
+                    <CertIcon fontSize={18} />
                   </span>
                   <span className="cert-pill-name">{cert.title}</span>
                   <span className="cert-pill-issuer">{cert.issuer}</span>
                   <span className="cert-pill-arrow">
-                    <NorthEastRoundedIcon sx={{ fontSize: 15 }} />
+                    <NorthEastRoundedIcon fontSize={15} />
                   </span>
                   </button>
                 );

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import KeyboardArrowUpRoundedIcon from "@mui/icons-material/KeyboardArrowUpRounded";
+import { KeyboardArrowUpRoundedIcon } from "./Icons";
 import { scrollToInstantly, withInstantScroll } from "../utils/instantScroll";
 import "../styles/BackToTop.css";
 

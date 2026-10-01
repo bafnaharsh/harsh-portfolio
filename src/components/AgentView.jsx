@@ -1,8 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
-import ContentCopyRoundedIcon from "@mui/icons-material/ContentCopyRounded";
-import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
+import { ContentCopyRoundedIcon, CheckRoundedIcon } from "./Icons";
 import { portfolio } from "../data/portfolio";
 import { renderRouteMarkdown } from "../lib/markdown";
 import "../styles/AgentView.css";
@@ -60,7 +59,7 @@ const AgentView = ({ pathname }) => {
           <span className="agent-view-path">{route}</span>
         </span>
         <button type="button" className="agent-view-copy" onClick={copy} aria-live="polite">
-          {copied ? <CheckRoundedIcon sx={{ fontSize: 16 }} /> : <ContentCopyRoundedIcon sx={{ fontSize: 16 }} />}
+          {copied ? <CheckRoundedIcon fontSize={16} /> : <ContentCopyRoundedIcon fontSize={16} />}
           {copied ? "Copied!" : "Copy raw Markdown"}
         </button>
       </div>

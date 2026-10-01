@@ -1,9 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
-import ContentCopyRoundedIcon from "@mui/icons-material/ContentCopyRounded";
-import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
-import LinkRoundedIcon from "@mui/icons-material/LinkRounded";
+import { CloseRoundedIcon, ContentCopyRoundedIcon, CheckRoundedIcon, LinkRoundedIcon } from "./Icons";
 import "../styles/PdfViewerModal.css";
 
 // Reusable full-screen PDF viewer overlay, used for the resume and for
@@ -97,7 +94,7 @@ const PdfViewerModal = ({ title, src, onClose, shareUrl }) => {
 
         {shareUrl && (
           <div className="pdf-viewer-share">
-            <LinkRoundedIcon sx={{ fontSize: 16 }} className="pdf-viewer-share-icon" />
+            <LinkRoundedIcon fontSize={16} className="pdf-viewer-share-icon" />
             <span className="pdf-viewer-share-url" title={shareUrl}>
               {shareUrl}
             </span>
@@ -108,9 +105,9 @@ const PdfViewerModal = ({ title, src, onClose, shareUrl }) => {
               aria-label="Copy shareable link"
             >
               {copied ? (
-                <CheckRoundedIcon sx={{ fontSize: 16 }} />
+                <CheckRoundedIcon fontSize={16} />
               ) : (
-                <ContentCopyRoundedIcon sx={{ fontSize: 16 }} />
+                <ContentCopyRoundedIcon fontSize={16} />
               )}
               {copied ? "Copied!" : "Copy"}
             </button>

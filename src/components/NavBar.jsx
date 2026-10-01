@@ -1,9 +1,6 @@
-import React, { useState, useEffect, useRef } from "react";
-import { Container, Nav, Navbar } from "react-bootstrap";
+import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import EmailRoundedIcon from "@mui/icons-material/EmailRounded";
-import LinkedInIcon from "@mui/icons-material/LinkedIn";
-import GitHubIcon from "@mui/icons-material/GitHub";
+import { EmailRoundedIcon, LinkedInIcon, GitHubIcon } from "./Icons";
 import HoverPreview from "./HoverPreview";
 import "../styles/NavBar.css";
 import { portfolio } from "../data/portfolio";
@@ -19,14 +16,84 @@ const prettyUrl = (url) => url.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
 const githubShot = { src: "/previews/github.webp", width: 560, height: 350 };
 const linkedinShot = { src: "/previews/linkedin.webp", width: 560, height: 350 };
 
+const COLLAPSE_ID = "basic-navbar-nav";
+
+// A menu link. `onSelect` runs after the link's own onClick (even when that
+// handler called preventDefault), which is how the collapsed mobile menu
+// closes whichever link was chosen. A real component (not a bare <a>) so
+// HoverPreview can re-create it with its hover handlers added.
+const NavLink = ({ onClick, onSelect, className, ...rest }) => (
+  <a
+    {...rest}
+    className={className ? `nav-link ${className}` : "nav-link"}
+    onClick={(e) => {
+      onClick?.(e);
+      onSelect?.(e);
+    }}
+  />
+);
+
+// Height-animated collapse for the mobile menu (below the lg breakpoint):
+// "collapse" (closed) → "collapsing" (0 ↔ content height, 350ms) →
+// "collapse show" (open). At lg and up NavBar.css always shows the links.
+function useCollapse(expanded, ref) {
+  const [phase, setPhase] = useState(expanded ? "open" : "closed");
+  const [height, setHeight] = useState();
+  const first = useRef(true);
+
+  useLayoutEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return undefined;
+    }
+    const el = ref.current;
+    if (!el) return undefined;
+    let timer = 0;
+    let frame = 0;
+    const done = () => {
+      clearTimeout(timer);
+      setHeight(undefined);
+      setPhase(expanded ? "open" : "closed");
+    };
+    const onEnd = (e) => {
+      if (e.target === el && e.propertyName === "height") done();
+    };
+    // Start from the current height (0 when opening from closed, the content
+    // height when closing an open menu), then animate to the target.
+    const from = expanded ? 0 : el.getBoundingClientRect().height;
+    setPhase("collapsing");
+    setHeight(from);
+    frame = requestAnimationFrame(() => {
+      void el.offsetHeight; // commit the start height before changing it
+      setHeight(expanded ? el.scrollHeight : 0);
+      const dur = parseFloat(getComputedStyle(el).transitionDuration) || 0;
+      timer = setTimeout(done, dur * 1000 + 50);
+    });
+    el.addEventListener("transitionend", onEnd);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+      el.removeEventListener("transitionend", onEnd);
+    };
+  }, [expanded, ref]);
+
+  const className =
+    phase === "collapsing" ? "navbar-collapse collapsing" : `navbar-collapse collapse${phase === "open" ? " show" : ""}`;
+  return { className, style: height === undefined ? undefined : { height } };
+}
+
 // `sectionLinks` — the Home/About/… anchors into the human page. Turned off
 // in the Agent view, where the markdown document is the whole page.
 // `brandHref` — where the name in the corner goes ("/" or "/?view=agent").
 const NavBar = ({ sectionLinks = true, brandHref = "/" }) => {
   const [expanded, setExpanded] = useState(false);
   const scrollPos = useRef(0);
+  const togglerRef = useRef(null);
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
+  const collapseRef = useRef(null);
+  const collapse = useCollapse(expanded, collapseRef);
+  const close = () => setExpanded(false);
 
   // Internal links stay plain <a href> (work without JS, in new tabs, etc.).
   // A "/#section" link on the page it points at is left to the browser, which
@@ -60,45 +127,62 @@ const NavBar = ({ sectionLinks = true, brandHref = "/" }) => {
       document.body.style.top = "";
       document.body.style.width = "";
       if (scrollY) {
-        // Instant: under Bootstrap's smooth root this used to animate from 0
+        // Instant: under the smooth root this would otherwise animate from 0
         // back to where the visitor was every time the menu closed.
         scrollToInstantly(parseInt(scrollY || "0") * -1);
       }
     }
   }, [expanded]);
 
+  // Escape closes the open menu and hands focus back to the toggle.
+  useEffect(() => {
+    if (!expanded) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key !== "Escape") return;
+      setExpanded(false);
+      togglerRef.current?.focus();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [expanded]);
+
   return (
-    <Navbar
-      fixed="top"
-      expand="lg"
-      className="navbar"
-      data-bs-theme="dark"
-      expanded={expanded}
-      onToggle={(isExpanded) => setExpanded(isExpanded)}
-    >
-            <Container>
-        <Navbar.Brand href={brandHref} onClick={onInternalLinkClick}>{profile.name}</Navbar.Brand>
-        <Navbar.Toggle aria-controls="basic-navbar-nav" />
-        <Navbar.Collapse id="basic-navbar-nav">
-          <Nav className="me-auto" onSelect={() => setExpanded(false)}>
+    <nav className="navbar navbar-expand-lg fixed-top">
+      <div className="container">
+        <a className="navbar-brand" href={brandHref} onClick={onInternalLinkClick}>
+          {profile.name}
+        </a>
+        <button
+          ref={togglerRef}
+          type="button"
+          className={`navbar-toggler${expanded ? "" : " collapsed"}`}
+          aria-label="Toggle navigation"
+          aria-controls={COLLAPSE_ID}
+          aria-expanded={expanded}
+          onClick={() => setExpanded((open) => !open)}
+        >
+          <span className="navbar-toggler-icon" />
+        </button>
+        <div id={COLLAPSE_ID} ref={collapseRef} className={collapse.className} style={collapse.style}>
+          <div className="navbar-nav me-auto">
             {sectionLinks && (
               <>
-                <Nav.Link href="/#intro" onClick={onInternalLinkClick}>Home</Nav.Link>
-                <Nav.Link href="/#about" onClick={onInternalLinkClick}>About</Nav.Link>
-                <Nav.Link href="/#experience" onClick={onInternalLinkClick}>Experience</Nav.Link>
-                <Nav.Link href="/#projects" onClick={onInternalLinkClick}>Software & Certifications</Nav.Link>
-                <Nav.Link href="/#education" onClick={onInternalLinkClick}>Education</Nav.Link>
-                <Nav.Link href="/#photography" onClick={onInternalLinkClick}>Photography</Nav.Link>
+                <NavLink href="/#intro" onClick={onInternalLinkClick} onSelect={close}>Home</NavLink>
+                <NavLink href="/#about" onClick={onInternalLinkClick} onSelect={close}>About</NavLink>
+                <NavLink href="/#experience" onClick={onInternalLinkClick} onSelect={close}>Experience</NavLink>
+                <NavLink href="/#projects" onClick={onInternalLinkClick} onSelect={close}>Software & Certifications</NavLink>
+                <NavLink href="/#education" onClick={onInternalLinkClick} onSelect={close}>Education</NavLink>
+                <NavLink href="/#photography" onClick={onInternalLinkClick} onSelect={close}>Photography</NavLink>
               </>
             )}
-          </Nav>
-          <Nav className="ms-auto" onSelect={() => setExpanded(false)}>
-            {/* Icon-only links: the MUI icons are aria-hidden, so each link
+          </div>
+          <div className="navbar-nav ms-auto">
+            {/* Icon-only links: the icons are aria-hidden, so each link
                 needs an explicit accessible name for screen readers. */}
             <HoverPreview title="Email" detail={emailAddress} hint="opens your mail app" placement="bottom">
-              <Nav.Link href={links.email} aria-label={`Email ${profile.name}`}>
-                <EmailRoundedIcon style={{ fontSize: 20 }} />
-              </Nav.Link>
+              <NavLink href={links.email} aria-label={`Email ${profile.name}`} onSelect={close}>
+                <EmailRoundedIcon fontSize={20} />
+              </NavLink>
             </HoverPreview>
             <HoverPreview
               title="GitHub"
@@ -108,14 +192,15 @@ const NavBar = ({ sectionLinks = true, brandHref = "/" }) => {
               chromeUrl={prettyUrl(links.github)}
               placement="bottom"
             >
-              <Nav.Link
+              <NavLink
                 href={links.github}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="GitHub profile (opens in new tab)"
+                onSelect={close}
               >
-                <GitHubIcon style={{ fontSize: 19 }} />
-              </Nav.Link>
+                <GitHubIcon fontSize={19} />
+              </NavLink>
             </HoverPreview>
             <HoverPreview
               title="LinkedIn"
@@ -125,19 +210,20 @@ const NavBar = ({ sectionLinks = true, brandHref = "/" }) => {
               chromeUrl={prettyUrl(links.linkedin)}
               placement="bottom"
             >
-              <Nav.Link
+              <NavLink
                 href={links.linkedin}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="LinkedIn profile (opens in new tab)"
+                onSelect={close}
               >
-                <LinkedInIcon style={{ fontSize: 21 }} />
-              </Nav.Link>
+                <LinkedInIcon fontSize={21} />
+              </NavLink>
             </HoverPreview>
-          </Nav>
-        </Navbar.Collapse>
-      </Container>
-    </Navbar>
+          </div>
+        </div>
+      </div>
+    </nav>
   );
 };
 

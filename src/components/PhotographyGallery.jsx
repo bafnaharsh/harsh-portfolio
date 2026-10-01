@@ -3,7 +3,7 @@ import "../styles/ArtGallery.css";
 import FadeInSection from "./FadeInSection";
 import Lightbox from "./Lightbox";
 import { Link } from "react-router-dom";
-import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
+import { ArrowBackRoundedIcon } from "./Icons";
 import { photos as sharedPhotos, photographyDescription } from "../data/photos";
 
 // Gallery shows the collection in reverse of the homepage strip.

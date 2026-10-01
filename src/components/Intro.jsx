@@ -1,8 +1,7 @@
 import React, { useState } from "react";
 import "../styles/Intro.css";
 import { TypeAnimation } from "react-type-animation";
-import EmailRoundedIcon from "@mui/icons-material/EmailRounded";
-import ArticleRoundedIcon from "@mui/icons-material/ArticleRounded";
+import { EmailRoundedIcon, ArticleRoundedIcon } from "./Icons";
 import FadeInSection from "./FadeInSection";
 import AsciiPortrait from "./AsciiPortrait";
 import PdfViewerModal from "./PdfViewerModal";

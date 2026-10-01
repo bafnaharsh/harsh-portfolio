@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
+import { ArrowBackRoundedIcon } from "./Icons";
 import FadeInSection from "./FadeInSection";
 import "../styles/NotFound.css";
 
@@ -15,7 +15,7 @@ const NotFound = () => (
         Looks like this page wandered off. Let&apos;s get you back on track.
       </p>
       <Link to="/" className="notfound-link">
-        <ArrowBackRoundedIcon sx={{ fontSize: 18 }} />
+        <ArrowBackRoundedIcon fontSize={18} />
         Back to home
       </Link>
     </FadeInSection>

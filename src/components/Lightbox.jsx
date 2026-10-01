@@ -1,8 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
-import ArrowBackIosNewRoundedIcon from "@mui/icons-material/ArrowBackIosNewRounded";
-import ArrowForwardIosRoundedIcon from "@mui/icons-material/ArrowForwardIosRounded";
+import { CloseRoundedIcon, ArrowBackIosNewRoundedIcon, ArrowForwardIosRoundedIcon } from "./Icons";
 import "../styles/Lightbox.css";
 
 // Full-screen photo viewer with prev/next navigation. Mirrors PdfViewerModal's
@@ -81,7 +79,7 @@ const Lightbox = ({ photos, index, onClose, onIndex }) => {
           }}
           aria-label="Previous photo"
         >
-          <ArrowBackIosNewRoundedIcon sx={{ fontSize: 20 }} />
+          <ArrowBackIosNewRoundedIcon fontSize={20} />
         </button>
       )}
 
@@ -110,7 +108,7 @@ const Lightbox = ({ photos, index, onClose, onIndex }) => {
           }}
           aria-label="Next photo"
         >
-          <ArrowForwardIosRoundedIcon sx={{ fontSize: 20 }} />
+          <ArrowForwardIosRoundedIcon fontSize={20} />
         </button>
       )}
     </div>

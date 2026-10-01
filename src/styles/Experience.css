@@ -90,96 +90,247 @@
   padding-left: 25px;
 }
 
-.MuiTab-wrapper {
-  font-size: 16px;
+/* ─── Experience tablist ─────────────────────────────────────────────────────
+   A plain role=tablist (JobList.jsx) drawn with the same boxes the MUI Tabs it
+   replaced had, so the panel text (and the game-mode platforms measured from
+   it) sits exactly where it did. `[data-layout]` comes from JobList.jsx and
+   tracks its 900px breakpoint, so the CSS can never disagree with the JS
+   orientation: a vertical rail on the left on desktop, a horizontal,
+   scrollable row above the panel on mobile. */
+.joblist {
+  display: flex;
+  flex-grow: 1;
+  height: auto;
+  min-height: 300px;
+  background-color: transparent;
+}
+
+.joblist[data-layout="mobile"] {
+  flex-direction: column;
+}
+
+.joblist-tabs {
+  display: flex;
+  overflow: hidden;
+  min-height: 48px;
+  -webkit-overflow-scrolling: touch;
+  border: 0 solid var(--lightest-navy);
+}
+
+.joblist-tabs[data-layout="desktop"] {
+  flex-direction: column;
+  border-right-width: 1px;
+}
+
+.joblist-tabs[data-layout="mobile"] {
+  border-bottom-width: 1px;
+}
+
+.joblist-tabs-scroller {
+  position: relative;
+  display: inline-block;
+  flex: 1 1 auto;
+  white-space: nowrap;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.joblist-tabs-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.joblist-tabs[data-layout="mobile"] .joblist-tabs-scroller {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.joblist-tabs-list {
+  display: flex;
+}
+
+.joblist-tabs[data-layout="desktop"] .joblist-tabs-list {
+  flex-direction: column;
+}
+
+.joblist-tab {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  max-width: 360px;
+  min-width: auto;
+  min-height: 48px;
+  margin: 0;
+  padding: 6px 20px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background-color: transparent;
+  color: var(--lightest-slate);
+  font-family: "NTR";
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0.02857em;
   text-align: left;
-  align-items: flex-start !important;
-  font-family: "NTR", sans-serif;
+  text-transform: none;
+  text-decoration: none;
+  white-space: normal;
+  vertical-align: middle;
+  cursor: pointer;
+  user-select: none;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 250ms ease, color 250ms ease, font-weight 250ms ease;
 }
 
-.MuiButtonBase-root {
-  outline: none !important;
-  color: var(--lightest-slate) !important;
+.joblist-tabs[data-layout="desktop"] .joblist-tab {
+  align-items: flex-start;
 }
 
-/* The blanket `outline: none !important` above left the experience tabs with
-   no keyboard focus indicator at all. Restore one for keyboard users only
-   (MUI adds .Mui-focusVisible alongside the native :focus-visible). The inset
-   offset keeps the ring inside the tab so it cannot overlap its neighbour. */
-.joblist-tabs .MuiButtonBase-root:focus-visible,
-.joblist-tabs .MuiButtonBase-root.Mui-focusVisible {
-  outline: 2px solid var(--green-bright) !important;
-  /* Higher specificity than the global `[tabindex]:focus-visible` rule in
-     App.css so the inset offset wins and the ring stays inside the tab. */
+.joblist-tabs[data-layout="mobile"] .joblist-tab {
+  min-width: 120px;
+  text-align: center;
+}
+
+/* Hover is deliberately a weaker wash than the selected block (--green-tint)
+   so the two never read as the same state. */
+.joblist-tab:hover {
+  background-color: rgba(100, 255, 218, 0.05);
+}
+
+.joblist-tab:focus {
+  color: var(--green-bright);
+}
+
+/* Keyboard users get a ring; the inset offset keeps it inside the tab so it
+   cannot overlap its neighbour (and beats App.css's generic focus ring). */
+.joblist-tabs .joblist-tab:focus-visible {
+  outline: 2px solid var(--green-bright);
   outline-offset: -2px;
 }
 
-.PrivateTabIndicator-colorSecondary-5 {
-  background-color: var(--green-bright) !important;
-}
-.jss5 {
-  background-color: var(--green-bright) !important;
-}
-.makeStyles-tabs-2 {
-  border-right: 1px solid var(--lightest-navy) !important;
-}
-#experience .MuiTab-root {
-  padding: 6px 20px;
-}
-.MuiButtonBase-root:focus {
-  color: var(--green-bright) !important;
+/* The selected company reads as a block: a --green-tint wash, a 3px
+   --green-bright accent bar that slides between tabs (left edge on desktop,
+   bottom edge on mobile) and a slightly bolder label. */
+.joblist-tabs .joblist-tab--selected,
+.joblist-tabs .joblist-tab--selected:hover {
+  color: var(--green-bright);
+  background-color: var(--green-tint);
+  font-weight: 600;
 }
 
-/* ─── Selected company in the experience tab rail ───────────────────────────
-   The selected tab was previously only a colour change plus MUI's 2px hairline
-   indicator, which is easy to miss. It now reads as a block: a --green-tint
-   wash, a 3px --green-bright accent bar (MUI's own indicator, re-sized and
-   moved to the left edge on desktop / kept at the bottom edge on mobile so it
-   still slides between tabs), and a slightly bolder label.
+.joblist-tabs[data-layout="desktop"] .joblist-tab--selected {
+  border-radius: 0 4px 4px 0;
+}
 
-   `[data-layout]` comes from JobList.jsx and tracks MUI's `useMediaQuery(md)`
-   exactly, so the rail's CSS can never disagree with its JS orientation.
-   Nothing here changes box metrics, and the .Mui-focusVisible outline rule
-   above still paints on top (outline is drawn outside the background). */
-.joblist-tabs .MuiTabs-indicator {
+.joblist-tabs[data-layout="mobile"] .joblist-tab--selected {
+  border-radius: 4px 4px 0 0;
+}
+
+.joblist-tabs-indicator {
+  position: absolute;
   background-color: var(--green-bright);
   border-radius: 2px;
   transition: top 250ms ease, left 250ms ease, height 250ms ease, width 250ms ease;
 }
 
-.joblist-tabs[data-layout="desktop"] .MuiTabs-indicator {
+.joblist-tabs[data-layout="desktop"] .joblist-tabs-indicator {
   width: 3px;
   left: 0;
-  right: auto;
 }
 
-.joblist-tabs[data-layout="mobile"] .MuiTabs-indicator {
+.joblist-tabs[data-layout="mobile"] .joblist-tabs-indicator {
   height: 3px;
   bottom: 0;
 }
 
-#experience .joblist-tabs .MuiTab-root {
-  transition: background-color 250ms ease, color 250ms ease, font-weight 250ms ease;
+/* Press ripple (spans added by JobList.jsx's startRipple). */
+.joblist-ripple-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
 }
 
-/* Outranks the blanket `.MuiButtonBase-root { color: … !important }` above. */
-#experience .joblist-tabs .MuiTab-root.Mui-selected {
-  color: var(--green-bright) !important;
-  background-color: var(--green-tint);
-  font-weight: 600;
+.joblist-ripple {
+  position: absolute;
+  opacity: 0.3;
+  transform: scale(1);
+  animation: joblist-ripple-enter 550ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-#experience .joblist-tabs[data-layout="desktop"] .MuiTab-root.Mui-selected {
-  border-radius: 0 4px 4px 0;
+.joblist-ripple-child {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background-color: currentColor;
+  opacity: 1;
 }
 
-#experience .joblist-tabs[data-layout="mobile"] .MuiTab-root.Mui-selected {
-  border-radius: 4px 4px 0 0;
+.joblist-ripple-child--leaving {
+  opacity: 0;
+  animation: joblist-ripple-exit 550ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes joblist-ripple-enter {
+  from {
+    transform: scale(0);
+    opacity: 0.1;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0.3;
+  }
+}
+
+@keyframes joblist-ripple-exit {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.joblist-panels {
+  flex-grow: 1;
+}
+
+.joblist-panel-body {
+  padding: 16px;
+}
+
+@media (min-width: 600px) {
+  .joblist-panel-body {
+    padding: 24px;
+  }
+}
+
+/* The panel's text metrics (font stack, 1.5 line height, letter-spacing) as
+   MUI's body1 Typography set them; the titles, dates and bullets inherit the
+   letter-spacing, so their widths and line breaks stay exactly the same. */
+.joblist-panel-content {
+  margin: 0;
+  font-family: "Roboto", "Helvetica", "Arial", sans-serif;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0.00938em;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #experience .joblist-tabs .MuiTab-root,
-  .joblist-tabs .MuiTabs-indicator {
+  .joblist-tab,
+  .joblist-tabs-indicator {
     transition: none !important;
   }
 
@@ -228,12 +379,6 @@ ul {
     padding: 60px 0;
     padding-left: unset;
     padding-right: unset;
-  }
-
-  .makeStyles-root-1 {
-    height: unset !important;
-    width: unset;
-    flex-direction: column;
   }
 
   .joblist-job-title {

@@ -1,8 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
-import OpenInNewRoundedIcon from "@mui/icons-material/OpenInNewRounded";
-import ArticleRoundedIcon from "@mui/icons-material/ArticleRounded";
+import { ArrowBackRoundedIcon, OpenInNewRoundedIcon, ArticleRoundedIcon } from "./Icons";
 import FadeInSection from "./FadeInSection";
 import "../styles/ArtGallery.css";
 import "../styles/Certificates.css";
@@ -39,7 +37,7 @@ const ResumeViewer = () => (
           target="_blank"
           rel="noopener noreferrer"
         >
-          <OpenInNewRoundedIcon sx={{ fontSize: 18 }} />
+          <OpenInNewRoundedIcon fontSize={18} />
           Open PDF
         </a>
       </div>

@@ -1,8 +1,4 @@
-import CloudRoundedIcon from "@mui/icons-material/CloudRounded";
-import PsychologyRoundedIcon from "@mui/icons-material/PsychologyRounded";
-import EmojiEventsRoundedIcon from "@mui/icons-material/EmojiEventsRounded";
-import LightbulbRoundedIcon from "@mui/icons-material/LightbulbRounded";
-import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
+import { CloudRoundedIcon, PsychologyRoundedIcon, EmojiEventsRoundedIcon, LightbulbRoundedIcon, CheckCircleRoundedIcon } from "../components/Icons";
 import { portfolio } from "./portfolio";
 
 // UI-only decoration for each certificate. The data itself (slug, title,

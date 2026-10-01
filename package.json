@@ -16,7 +16,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/generate-agent-assets.mjs",
+    "build": "vite build && vite build --ssr src/entry-server.jsx --outDir dist-ssr && node scripts/prerender.mjs && node scripts/generate-agent-assets.mjs",
     "verify": "node scripts/verify.mjs",
     "lint": "eslint .",
     "preview": "vite preview"

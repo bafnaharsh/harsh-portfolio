@@ -90,21 +90,28 @@ export function profilePageJsonLd() {
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
 /**
- * The <head> block for the initial HTML document (all routes share it; the
- * runtime hook then adjusts title/description/canonical per route). Keeps
- * core identity in the HTML for crawlers that do not run JavaScript.
+ * The <head> block for a page's static HTML. The head plugin writes the "/"
+ * version into index.html; scripts/prerender.mjs swaps in each pre-rendered
+ * route's version (title, description, canonical, og/twitter title and
+ * description - the same values useRouteMeta sets at runtime). Keeps core
+ * identity in the HTML for crawlers that do not run JavaScript.
  */
-export function staticHeadHtml() {
-  const home = routeMeta("/");
+export function staticHeadHtml(pathname = "/") {
+  const page = routeMeta(pathname);
+  const isHome = page.canonical === routeMeta("/").canonical;
+  // The homepage keeps its hand-written social copy; other pages share their
+  // description, as the runtime hook does.
+  const ogDescription = isHome ? meta.ogDescription : page.description;
+  const twitterDescription = isHome ? meta.twitterDescription : page.description;
   // New filename (was og-image.png) so LinkedIn/X/WhatsApp re-fetch the card.
   const og = `${SITE_URL}/og-image.jpg`;
   const ogAlt = `${profile.name}, ${profile.role}: pixel-art blob standing on the name, portfolio at ${new URL(SITE_URL).host}`;
   return [
-    `<title>${esc(home.title)}</title>`,
-    `<meta name="description" content="${esc(home.description)}" />`,
+    `<title>${esc(page.title)}</title>`,
+    `<meta name="description" content="${esc(page.description)}" />`,
     `<meta name="author" content="${esc(profile.name)}" />`,
     `<meta name="keywords" content="${esc(meta.keywords)}" />`,
-    `<link rel="canonical" href="${home.canonical}" />`,
+    `<link rel="canonical" href="${page.canonical}" />`,
     `<link rel="alternate" type="text/markdown" href="${SITE_URL}/_md/index.md" title="${esc(profile.name)} — profile (Markdown)" />`,
     `<link rel="alternate" type="application/json" href="${SITE_URL}/api/profile.json" title="${esc(profile.name)} — profile (JSON)" />`,
     `<link rel="ard" href="${SITE_URL}/.well-known/ard.json" />`,
@@ -114,20 +121,20 @@ export function staticHeadHtml() {
     `<!-- Open Graph (LinkedIn, Facebook, WhatsApp) -->`,
     `<meta property="og:type" content="profile" />`,
     `<meta property="og:site_name" content="${esc(profile.name)}" />`,
-    `<meta property="og:title" content="${esc(home.title)}" />`,
-    `<meta property="og:description" content="${esc(meta.ogDescription)}" />`,
+    `<meta property="og:title" content="${esc(page.title)}" />`,
+    `<meta property="og:description" content="${esc(ogDescription)}" />`,
     `<meta property="og:image" content="${og}" />`,
     `<meta property="og:image:secure_url" content="${og}" />`,
     `<meta property="og:image:type" content="image/jpeg" />`,
     `<meta property="og:image:width" content="1200" />`,
     `<meta property="og:image:height" content="630" />`,
     `<meta property="og:image:alt" content="${esc(ogAlt)}" />`,
-    `<meta property="og:url" content="${home.canonical}" />`,
+    `<meta property="og:url" content="${page.canonical}" />`,
     ``,
     `<!-- Twitter -->`,
     `<meta name="twitter:card" content="summary_large_image" />`,
-    `<meta name="twitter:title" content="${esc(home.title)}" />`,
-    `<meta name="twitter:description" content="${esc(meta.twitterDescription)}" />`,
+    `<meta name="twitter:title" content="${esc(page.title)}" />`,
+    `<meta name="twitter:description" content="${esc(twitterDescription)}" />`,
     `<meta name="twitter:image" content="${og}" />`,
     `<meta name="twitter:image:alt" content="${esc(ogAlt)}" />`,
     ``,

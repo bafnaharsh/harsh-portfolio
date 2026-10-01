@@ -39,6 +39,17 @@ A React + Vite single-page portfolio that is readable by people and by AI agents
 
 **`src/data/portfolio.js`** holds every fact the site states — `profile`, `about`, `links`, `experience`, `projects`, `skills`, `education`, `certifications`, `photography`, `credits`, `meta` — plus `SITE_URL`, `getCertificateBySlug()` and `routes()`. It is pure data, so plain Node can import it at build time. Everything else derives from it: the React components, the Agent view via `src/lib/markdown.js`, the head metadata via `src/lib/seo.js` (injected at build time by the `portfolio-head` Vite plugin, updated per route by `src/hooks/useRouteMeta.js`), and every file `scripts/generate-agent-assets.mjs` writes.
 
+## 🏗️ Build pipeline
+
+`npm run build` (what Netlify runs) does four steps:
+
+1. `vite build` — the browser bundle into `dist/`, plus `dist/.vite/manifest.json`.
+2. `vite build --ssr src/entry-server.jsx --outDir dist-ssr` — a Node bundle of the same app whose `render(url)` uses `react-dom/static`'s `prerender()` (it waits for the `React.lazy` pages).
+3. `node scripts/prerender.mjs` — renders every sitemap route into static HTML: `dist/index.html` (`/`), `photography.html`, `resume.html` and `certificate/<slug>.html`, each with that route's `<head>` metadata (`staticHeadHtml(route)`), its code-split page CSS linked in the head, and the markup inside `<div id="root" data-prerendered="<route>">`. It then deletes `dist-ssr/` and `dist/.vite/` (gitignored, never published).
+4. `node scripts/generate-agent-assets.mjs` — the agent endpoints below, the sitemap and `_redirects`, which rewrites each clean URL (and `/cert/<slug>`) to its pre-rendered file with a `200`, so canonical URLs never change.
+
+In the browser `src/main.jsx` hydrates (`hydrateRoot`) when `#root`'s `data-prerendered` is the page the current URL renders, and otherwise — `?view=agent`, the dev server, a host serving another route's HTML — clears `#root` and renders fresh (`createRoot`). Hydration mismatches are logged as console errors. Components therefore render the same markup on the server and in the browser's first render: anything that depends on the viewport or on browser APIs is read in effects or through `useSyncExternalStore` with a server snapshot (`src/hooks/useHydrated.js`), and the CSS covers that first frame with the same breakpoints.
+
 ## 🤖 Agent-readable endpoints
 
 `npm run build` writes these into `dist/` from the same data:
@@ -65,7 +76,7 @@ curl -H "Accept: text/markdown" https://bafnaaharsh.netlify.app/
 ## ☁️ Netlify
 
 - **`netlify.toml`** — `npm run build`, publish `dist/`, Node 22. Netlify builds straight from the repo; no environment variables or secrets are used.
-- **`_redirects`** (generated) — one `200` rewrite per real route, then `/* /404.html 404` so unknown paths are a genuine 404 rather than a soft SPA one.
+- **`_redirects`** (generated) — one `200` rewrite per real route to its pre-rendered HTML file, then `/* /404.html 404` so unknown paths are a genuine 404 rather than a soft SPA one.
 - **`public/_headers`** — `nosniff` and `Referrer-Policy` everywhere, the `Link:` alternates, content types + CORS + `max-age=3600` for the agent endpoints, and immutable caching for the content-hashed `/assets/*.js` and `*.css` only — images keep their filenames, so they stay revalidatable.
 - **Edge functions** — `markdown-negotiation.ts` (Accept negotiation) and `api-catalog.ts` (guarantees `application/linkset+json` on the extensionless well-known path).
 - `npm run dev` and `vite preview` serve the app only — only **`netlify serve`** runs the redirects, headers and edge functions locally.
@@ -87,7 +98,7 @@ netlify serve      # builds, then serves the full stack at http://localhost:8888
 | Command                              | What it does                                                               |
 | ------------------------------------ | --------------------------------------------------------------------------- |
 | `npm run dev`                        | Vite dev server                                                             |
-| `npm run build`                      | `vite build`, then `node scripts/generate-agent-assets.mjs`                  |
+| `npm run build`                      | Browser + SSR `vite build`, `scripts/prerender.mjs`, then `scripts/generate-agent-assets.mjs` (see Build pipeline) |
 | `npm run preview`                    | `vite preview` over the built `dist/`                                       |
 | `npm run lint`                       | `eslint .`                                                                  |
 | `npm run verify`                     | Playwright route + game-mode regression check — needs the site **already running** (`scripts/verify.mjs [baseUrl]`, default `http://localhost:8888`) |

@@ -66,17 +66,29 @@ const asciiPreload = () => {
 }
 
 // https://vite.dev/config/
-export default defineConfig({
+//
+// `npm run build` runs two builds with this config: the browser build into
+// dist/, then `vite build --ssr src/entry-server.jsx --outDir dist-ssr`, a
+// Node bundle that scripts/prerender.mjs uses to write each page's HTML and
+// then deletes. The SSR build skips what only makes sense for the browser.
+export default defineConfig(({ isSsrBuild }) => ({
   base: '/',
   plugins: [react(), portfolioHead(), asciiPreload()],
   server: {
     host: true,
     port: 5173
   },
-    build: {
+  build: isSsrBuild ? {
+    copyPublicDir: false,
+    emptyOutDir: true,
+  } : {
     target: 'es2020',
     cssCodeSplit: true,
     chunkSizeWarningLimit: 700,
+    // dist/.vite/manifest.json: scripts/prerender.mjs reads it to link each
+    // code-split page's CSS (and preload its JS) in that page's HTML, then
+    // deletes it.
+    manifest: true,
     rollupOptions: {
       output: {
         // Split heavy, stable vendor libraries into their own long-cached
@@ -98,4 +110,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))

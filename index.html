@@ -23,6 +23,38 @@
       type="font/woff2"
       crossorigin
     />
+
+    <!-- The build pre-renders each human page into #root (scripts/prerender.mjs).
+         ?view=agent is a different page on the same URL: keep the pre-rendered
+         human markup out of sight until src/main.jsx replaces it.
+         A #section deep link now finds its target in the HTML, so the browser
+         scrolls to it while loading - smoothly, under the root's
+         scroll-behavior, racing the instant landing App.jsx does on hydration.
+         Load such a page with instant scrolling, and hand smooth scrolling
+         back (for nav links) on the visitor's first input. -->
+    <script>
+      try {
+        var root = document.documentElement;
+        if (new URLSearchParams(location.search).get("view") === "agent") {
+          root.classList.add("agent-boot");
+        }
+        if (location.hash) {
+          root.style.scrollBehavior = "auto";
+          var inputs = ["wheel", "touchstart", "pointerdown", "keydown"];
+          var restore = function () {
+            root.style.removeProperty("scroll-behavior");
+            inputs.forEach(function (t) { removeEventListener(t, restore, true); });
+          };
+          inputs.forEach(function (t) { addEventListener(t, restore, { capture: true, passive: true }); });
+        }
+      } catch (e) {}
+    </script>
+    <style>
+      .agent-boot #root { display: none; }
+    </style>
+    <!-- Without JavaScript the greeting's name is static text (see Intro.css;
+         the extra class outranks that file's rule, which loads after this). -->
+    <noscript><style>.intro-name > .intro-name-ssr { display: inline; }</style></noscript>
   </head>
   <body>
     <div id="root"></div>

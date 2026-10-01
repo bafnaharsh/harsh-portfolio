@@ -1,11 +1,12 @@
-/* Human / Agent pill — fixed, bottom-centre, above safe-area inset.
-   Purple identity (#bf9fd4) so it reads as a sibling of, not a copy of,
-   the green GAME MODE toggle at top-left. */
+/* Human / Agent / Game pill — fixed, bottom-centre, above safe-area inset.
+   Purple identity (#bf9fd4); the Reels pill at top-left shares the surface. */
 .view-toggle {
+  --segments: 3;
+  --index: 0;
   /* Clearance the scroll-ends of every route reserve for this pill:
      pill height (34px) + bottom offset (16px) + breathing room = 96px.
      Mirrored in Credits.css / Certificates.css / ArtGallery.css.
-     Height matches the GAME MODE toggle (32px) so the two read as a pair. */
+     Height matches the Reels pill (32px) so the two read as a pair. */
   --view-toggle-purple: #bf9fd4; /* dot, border, glow — the game's purple */
   --view-toggle-purple-text: #d8c3ec; /* lighter tint so the label clears 4.5:1 */
   position: fixed;
@@ -16,20 +17,27 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+  transition: opacity 0.3s ease, transform 0.2s ease;
 }
 
-.view-toggle--hidden {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: translateX(-50%) translateY(8px);
+/* Reading mode: while the visitor scrolls down the pill steps back; it comes
+   back on hover, focus, scrolling up, or near the top of the page. */
+.view-toggle--dim { opacity: 0.45; }
+.view-toggle--dim:hover,
+.view-toggle--dim:focus-within { opacity: 1; }
+
+.view-toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
+.view-toggle[data-mode="agent"] { --index: 1; }
+.view-toggle[data-mode="game"] { --index: 2; }
 
 .view-toggle-group {
   position: relative;
   display: inline-grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(var(--segments), 1fr);
   padding: 3px;
   border-radius: 999px;
   /* A lighter, opaque surface than the page so the control stands out from
@@ -47,7 +55,8 @@
   top: 3px;
   bottom: 3px;
   left: 3px;
-  width: calc(50% - 3px);
+  width: calc((100% - 6px) / var(--segments));
+  transform: translateX(calc(var(--index) * 100%));
   border-radius: 999px;
   /* Solid purple segment: the active side reads instantly. */
   background: linear-gradient(180deg, #cdb3e0 0%, var(--view-toggle-purple) 100%);
@@ -56,10 +65,6 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.35);
   transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
   pointer-events: none;
-}
-
-.view-toggle[data-view="agent"] .view-toggle-indicator {
-  transform: translateX(100%);
 }
 
 .view-toggle-option {
@@ -147,6 +152,19 @@
   clip: rect(0 0 0 0);
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* The game needs a keyboard and a wide page; phones get the two-way pill. */
+@media (max-width: 800px) {
+  .view-toggle { --segments: 2; }
+  .view-toggle .game-toggle-btn { display: none; }
+}
+
+/* How-to-play panel: anchored above the pill (styles in RobotGame.css). */
+.view-toggle .robot-game-info {
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 @media (max-width: 480px) {

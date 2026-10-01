@@ -141,12 +141,15 @@ for (const [route, ok] of ROUTES) {
   await page.reload({ waitUntil: "networkidle" }); await page.waitForTimeout(1000);
   check("G12 reload → game off", (await q("canvas.robot-game-canvas")) === 0 && !(await page.getAttribute(".game-toggle-btn", "class")).includes("--on"));
 
-  // pill/game interplay (Phase 3): view-mode pill must be hidden while the game is active
+  // pill/game interplay: Game is the third segment of the view-mode pill, so
+  // the pill stays visible while the game runs (it is the way out) and
+  // Escape also exits.
   if ((await q("[data-view-toggle]")) === 1) {
     await page.click(".game-toggle-btn"); await page.waitForTimeout(400);
-    check("Pill hidden while game active", (await page.locator("[data-view-toggle]").isVisible()) === false);
-    await page.click(".game-toggle-btn"); await page.waitForTimeout(300);
-    check("Pill visible again after game exit", (await page.locator("[data-view-toggle]").isVisible()) === true);
+    check("Pill stays visible while game active", (await page.locator("[data-view-toggle]").isVisible()) === true);
+    check("Pill marks game as the active mode", (await page.getAttribute("[data-view-toggle]", "data-mode")) === "game");
+    await page.keyboard.press("Escape"); await page.waitForTimeout(300);
+    check("Escape exits game mode", (await q("canvas.robot-game-canvas")) === 0 && (await page.getAttribute("[data-view-toggle]", "data-mode")) === "human");
   }
 
   check("G14 zero console errors during game", errors.length === 0, errors.join(" ; ").slice(0, 300));
@@ -154,7 +157,7 @@ for (const [route, ok] of ROUTES) {
 
   const { ctx: c2, page: p2 } = await open(390, 844);
   await p2.goto(BASE + "/", { waitUntil: "networkidle" }); await p2.waitForTimeout(600);
-  const phone = await p2.evaluate(() => { const b = document.querySelector(".game-toggle-fixed"); return b ? getComputedStyle(b).display : "missing"; });
+  const phone = await p2.evaluate(() => { const b = document.querySelector(".game-toggle-btn"); return b ? getComputedStyle(b).display : "missing"; });
   check("G13 game toggle hidden at phone width", phone === "none", phone);
   await c2.close();
 }

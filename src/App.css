@@ -161,3 +161,45 @@ textarea:focus-visible,
     max-width: 100%;
   }
 }
+/* Reels pill — fixed under the navbar, top-left, where the game toggle used
+   to be. Same lifted surface as the Human/Agent/Game pill (ViewModeToggle.css)
+   so the two fixed controls read as one family. */
+.reels-pill {
+  position: fixed;
+  top: 74px;
+  left: 20px;
+  z-index: 1031;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 13px 5px 10px;
+  border-radius: 20px;
+  border: 1px solid rgba(191, 159, 212, 0.6);
+  background: linear-gradient(180deg, #34507f 0%, #263d66 100%);
+  color: var(--white);
+  font-family: "NTR", sans-serif;
+  font-size: 13px;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  text-decoration: none;
+  box-shadow: 0 6px 18px rgba(2, 12, 27, 0.5), inset 0 1px 0 rgba(204, 214, 246, 0.14);
+  transition: border-color 0.2s, color 0.2s, opacity 0.3s ease;
+}
+.reels-pill:hover,
+.reels-pill:focus-visible {
+  border-color: rgba(232, 216, 244, 0.85);
+  color: #ffffff;
+}
+.reels-pill--dim { opacity: 0.45; }
+.reels-pill--dim:hover,
+.reels-pill--dim:focus-visible { opacity: 1; }
+.reels-pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: linear-gradient(45deg, #feda75, #d62976, #4f5bd5);
+  flex-shrink: 0;
+}
+@media (max-width: 800px) {
+  .reels-pill { top: 68px; left: 14px; }
+}

@@ -2,8 +2,10 @@
 // "reels" (one screen each). Pure and deterministic, so the pre-rendered HTML
 // and the browser's first render are identical. Nothing here is new content.
 //
-// `music` names a generated theme in src/lib/reelAudio.js (or, later, a
-// cleared audio file). `tone` picks one of the gradient backdrops in Reels.css.
+// `music` is { style, seed, name }: src/lib/reelAudio.js turns it into that
+// reel's own generated loop (key, progression, tempo and melody all follow
+// from the seed, so no two reels sound the same). `tone` picks one of the
+// gradient backdrops in Reels.css.
 import { portfolio } from "./portfolio.js";
 
 const { profile, about, experience, projects, skills, education, certifications, photography } = portfolio;
@@ -78,7 +80,7 @@ export function buildReels() {
     id: "intro",
     type: "intro",
     section: "hello",
-    music: "anthem",
+    music: { style: "anthem", seed: 1, name: "sunrise anthem" },
     tone: 0,
     title: profile.name,
     subtitle: profile.role,
@@ -91,7 +93,7 @@ export function buildReels() {
     id: "about",
     type: "about",
     section: "about",
-    music: "lofi",
+    music: { style: "lofi", seed: 2, name: "late-night lofi" },
     tone: 0,
     title: "about me",
     lines: aboutText,
@@ -100,12 +102,16 @@ export function buildReels() {
     tags: about.techStack.slice(0, 3).map(hashtag),
   });
 
+  const JOB_MUSIC = [
+    { style: "pulse", seed: 11, name: "deep pulse" },
+    { style: "pulse", seed: 12, name: "trading floor" },
+  ];
   experience.forEach((job, i) => {
     core.push({
       id: `job-${slugify(job.company)}`,
       type: "job",
       section: "experience",
-      music: "pulse",
+      music: JOB_MUSIC[i] || { style: "pulse", seed: 20 + i, name: `${job.company.toLowerCase()} pulse` },
       tone: i + 1,
       title: job.company,
       subtitle: job.role,
@@ -119,12 +125,19 @@ export function buildReels() {
     });
   });
 
+  const PROJECT_MUSIC = [
+    { style: "arp", seed: 31, name: "query quest" },
+    { style: "arp", seed: 32, name: "catalog chase" },
+    { style: "win", seed: 33, name: "inbox arcade" },
+    { style: "glitch", seed: 34, name: "water table" },
+    { style: "pulse", seed: 35, name: "ticker tape" },
+  ];
   projects.forEach((p, i) => {
     core.push({
       id: `project-${p.slug}`,
       type: "project",
       section: "projects",
-      music: "arp",
+      music: PROJECT_MUSIC[i] || { style: "arp", seed: 40 + i, name: `${p.slug} arp` },
       tone: (i % 5) + 1,
       title: p.title,
       subtitle: `built at ${p.company}`,
@@ -141,7 +154,7 @@ export function buildReels() {
     id: "skills",
     type: "skills",
     section: "skills",
-    music: "glitch",
+    music: { style: "glitch", seed: 3, name: "stack glitch" },
     tone: 0,
     title: "the stack",
     groups: skills.map((g) => ({ group: g.group, items: g.items.slice(0, 8) })),
@@ -154,7 +167,7 @@ export function buildReels() {
     id: "certifications",
     type: "certs",
     section: "certifications",
-    music: "win",
+    music: { style: "win", seed: 4, name: "level up" },
     tone: 0,
     title: "receipts",
     certs: certifications.map((c) => ({ slug: c.slug, name: c.name, issuer: c.issuer })),
@@ -166,7 +179,7 @@ export function buildReels() {
     id: "education",
     type: "education",
     section: "education",
-    music: "lofi",
+    music: { style: "lofi", seed: 5, name: "study hall" },
     tone: 0,
     title: "school arc",
     schools: education,
@@ -179,7 +192,7 @@ export function buildReels() {
     id: "outro",
     type: "outro",
     section: "the end",
-    music: "anthem",
+    music: { style: "anthem", seed: 6, name: "credits roll" },
     tone: 0,
     title: "you reached the end",
     subtitle: "of the internet (the harsh bafna part)",
@@ -192,7 +205,7 @@ export function buildReels() {
     id: `photo-${i + 1}`,
     type: "photo",
     section: "photography",
-    music: "ambient",
+    music: { style: "ambient", seed: 100 + i, name: `${ph.title} (ambient)` },
     tone: 0,
     title: ph.title,
     photo: ph,

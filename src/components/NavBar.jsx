@@ -83,7 +83,8 @@ function useCollapse(expanded, ref) {
   return { className, style: height === undefined ? undefined : { height } };
 }
 
-// `sectionLinks` — the Home/About/… anchors into the human page. Turned off
+// `sectionLinks` — the About/Experience/… anchors into the human page (the
+// name in the corner is the way home). Turned off
 // in the Agent view, where the markdown document is the whole page.
 // `brandHref` — where the name in the corner goes ("/" or "/?view=agent").
 const NavBar = ({ sectionLinks = true, brandHref = "/" }) => {
@@ -168,16 +169,12 @@ const NavBar = ({ sectionLinks = true, brandHref = "/" }) => {
           <div className="navbar-nav me-auto">
             {sectionLinks && (
               <>
-                <NavLink href="/#intro" onClick={onInternalLinkClick} onSelect={close}>Home</NavLink>
                 <NavLink href="/#about" onClick={onInternalLinkClick} onSelect={close}>About</NavLink>
                 <NavLink href="/#experience" onClick={onInternalLinkClick} onSelect={close}>Experience</NavLink>
-                <NavLink href="/#projects" onClick={onInternalLinkClick} onSelect={close}>Software & Certifications</NavLink>
+                <NavLink href="/#projects" onClick={onInternalLinkClick} onSelect={close}>Projects</NavLink>
                 <NavLink href="/#education" onClick={onInternalLinkClick} onSelect={close}>Education</NavLink>
                 <NavLink href="/#photography" onClick={onInternalLinkClick} onSelect={close}>Photography</NavLink>
-                <NavLink href="/reels" className="nav-link--reels" onClick={onInternalLinkClick} onSelect={close}>
-                  <span className="nav-reels-dot" aria-hidden="true" />
-                  Reels
-                </NavLink>
+                <NavLink href="/reels" onClick={onInternalLinkClick} onSelect={close}>Reels</NavLink>
               </>
             )}
           </div>

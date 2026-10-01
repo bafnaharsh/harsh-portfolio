@@ -1,65 +1,94 @@
 // Background loops for /reels, generated in the browser with the Web Audio
-// API. Nothing is downloaded and nothing is anyone else's: each theme is a
-// small step-sequencer pattern (chords, bass, lead, drums) synthesised live,
-// so the "Original audio" line in every reel is literally true and there is
-// no licence to keep track of. A reel can still point at a real file later
-// via its `music` field if a track is ever cleared for use.
+// API. Nothing is downloaded and nothing is anyone else's: every reel names a
+// style and a seed, and makeTheme() turns that into its own key, chord
+// progression, tempo, lead line and drum pattern, synthesised live as a tiny
+// step sequencer. So each reel has a different loop, the "Original audio"
+// line is literally true, and there is no licence to keep track of. A reel
+// could still point at a real file later if a track is ever cleared for use.
 //
 // Browsers only let sound start after a user gesture, so the feed starts
 // muted and the AudioContext is created lazily by setMuted(false).
 
 const midi = (n) => 440 * 2 ** ((n - 69) / 12);
 
-// Each theme: tempo, one chord per bar (MIDI numbers), a bass note per bar,
-// a 16-step lead pattern (0 = rest) or `arp: true`, oscillator shapes and a
-// drum style. Four bars loop.
-export const THEMES = {
-  anthem: {
-    name: "sunrise anthem", key: "C major", bpm: 100,
-    chords: [[60, 64, 67], [59, 62, 67], [57, 60, 64], [57, 60, 65]], bass: [48, 55, 57, 53],
-    lead: [72, 76, 79, 76, 74, 79, 74, 71, 72, 76, 79, 76, 77, 81, 84, 81],
-    leadWave: "triangle", padWave: "sawtooth", drums: "four",
-  },
-  lofi: {
-    name: "late-night lofi", key: "A minor", bpm: 74,
-    chords: [[57, 60, 64, 67], [62, 65, 69, 72], [55, 59, 62, 66], [60, 64, 67, 71]], bass: [45, 50, 43, 48],
-    lead: [76, 0, 79, 0, 77, 0, 0, 76, 74, 0, 76, 0, 0, 72, 0, 0],
-    leadWave: "sine", padWave: "triangle", drums: "boombap",
-  },
-  pulse: {
-    name: "deep pulse", key: "D minor", bpm: 118,
-    chords: [[62, 65, 69], [62, 65, 69], [65, 69, 72], [60, 65, 69]], bass: [38, 38, 41, 36],
-    lead: [0, 0, 74, 0, 0, 0, 0, 0, 0, 0, 77, 0, 0, 0, 74, 0],
-    leadWave: "square", padWave: "sawtooth", drums: "techno",
-  },
-  arp: {
-    name: "8-bit arp", key: "E minor", bpm: 128,
-    chords: [[64, 67, 71], [69, 72, 76], [67, 71, 74], [71, 74, 78]], bass: [40, 45, 43, 47],
-    arp: true, leadWave: "square", padWave: "square", drums: "chip",
-  },
-  ambient: {
-    name: "slow light", key: "F major", bpm: 56,
-    chords: [[65, 69, 72, 76], [69, 72, 76, 79], [67, 71, 74, 77], [72, 76, 79, 83]], bass: [41, 45, 43, 48],
-    lead: [], leadWave: "sine", padWave: "sine", drums: null,
-  },
-  glitch: {
-    name: "stack glitch", key: "G minor", bpm: 132,
-    chords: [[67, 70, 74], [67, 70, 74], [70, 74, 77], [65, 70, 74]], bass: [43, 43, 46, 41],
-    lead: [79, 82, 79, 86, 0, 82, 0, 79, 77, 0, 79, 0, 82, 0, 0, 0],
-    leadWave: "square", padWave: "sawtooth", drums: "techno",
-  },
-  win: {
-    name: "level up", key: "G major", bpm: 108,
-    chords: [[67, 71, 74], [71, 74, 78], [74, 78, 81], [72, 76, 79]], bass: [43, 47, 50, 48],
-    lead: [79, 83, 86, 91, 0, 0, 86, 0, 83, 86, 91, 95, 0, 0, 0, 0],
-    leadWave: "triangle", padWave: "triangle", drums: "four",
-  },
+// Deterministic PRNG, so the pre-render, the browser and every visit agree.
+const mulberry32 = (a) => () => {
+  a |= 0;
+  a = (a + 0x6d2b79f5) | 0;
+  let t = Math.imul(a ^ (a >>> 15), 1 | a);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
+
+const ROOTS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const SCALES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10] };
+// Four-bar progressions as scale degrees (0 = the key's root chord).
+const PROGRESSIONS = {
+  major: [[0, 4, 5, 3], [0, 5, 3, 4], [3, 4, 0, 5], [0, 3, 0, 4], [5, 3, 0, 4], [0, 4, 3, 4], [0, 2, 3, 4]],
+  minor: [[0, 5, 2, 6], [0, 6, 2, 5], [0, 3, 6, 5], [0, 5, 3, 6], [5, 6, 0, 4], [0, 2, 5, 6], [0, 6, 5, 6]],
+};
+
+// The character of each style; the seed decides everything else.
+export const STYLES = {
+  anthem: { mode: "major", bpm: [96, 112], drums: "four", padWave: "sawtooth", leadWave: "triangle", density: 0.55 },
+  lofi: { mode: "minor", bpm: [66, 82], drums: "boombap", padWave: "triangle", leadWave: "sine", density: 0.3, seventh: true },
+  pulse: { mode: "minor", bpm: [110, 124], drums: "techno", padWave: "sawtooth", leadWave: "square", density: 0.18 },
+  arp: { mode: "minor", bpm: [118, 136], drums: "chip", padWave: "square", leadWave: "square", arp: true },
+  ambient: { mode: "major", bpm: [50, 62], drums: null, padWave: "sine", leadWave: "sine", noLead: true, seventh: true },
+  glitch: { mode: "minor", bpm: [126, 142], drums: "techno", padWave: "sawtooth", leadWave: "square", density: 0.65 },
+  win: { mode: "major", bpm: [100, 118], drums: "four", padWave: "triangle", leadWave: "triangle", density: 0.5 },
+};
+
+const cache = new Map();
+
+/** The theme for a reel's `music` ({ style, seed, name }) — same answer every time. */
+export function themeFor(music) {
+  const key = `${music.style}:${music.seed}`;
+  if (cache.has(key)) return cache.get(key);
+  const s = STYLES[music.style] || STYLES.lofi;
+  const rnd = mulberry32(music.seed * 7919 + 17);
+  const rootIdx = Math.floor(rnd() * 12);
+  const root = 60 + rootIdx - (rootIdx > 6 ? 12 : 0); // chord roots between F#3 and F#4
+  const scale = SCALES[s.mode];
+  const prog = PROGRESSIONS[s.mode][Math.floor(rnd() * PROGRESSIONS[s.mode].length)];
+  const note = (deg, octave = 0) => root + scale[deg % 7] + 12 * (Math.floor(deg / 7) + octave);
+  const chords = prog.map((d) => {
+    const chord = [note(d), note(d + 2), note(d + 4)];
+    if (s.seventh) chord.push(note(d + 6));
+    return chord;
+  });
+  const bass = prog.map((d) => note(d) - 12);
+  const bpm = Math.round(s.bpm[0] + rnd() * (s.bpm[1] - s.bpm[0]));
+  const lead = [];
+  if (!s.arp && !s.noLead) {
+    for (let i = 0; i < 16; i++) {
+      const on = rnd() < (i % 4 === 0 ? s.density + 0.25 : s.density);
+      let n = on ? note(Math.floor(rnd() * 7), 1) + (rnd() < 0.2 ? 12 : 0) : 0;
+      if (n > 86) n -= 12;
+      lead.push(n);
+    }
+  }
+  const theme = {
+    id: key,
+    name: music.name,
+    key: `${ROOTS[rootIdx]} ${s.mode}`,
+    bpm,
+    chords,
+    bass,
+    lead,
+    arp: !!s.arp,
+    leadWave: s.leadWave,
+    padWave: s.padWave,
+    drums: s.drums,
+  };
+  cache.set(key, theme);
+  return theme;
+}
 
 let ctx = null;
 let master = null;
 let current = null; // { id, stop }
-let wanted = null; // theme the feed wants playing, even while muted
+let wanted = null; // the music the feed wants playing, even while muted
 let muted = true;
 let noiseBuffer = null;
 
@@ -72,7 +101,6 @@ export const subscribe = (fn) => {
 };
 export const isMuted = () => muted;
 export const isMutedServer = () => true;
-export const isSupported = () => typeof window !== "undefined" && !!(window.AudioContext || window.webkitAudioContext);
 
 function ensureContext() {
   if (ctx) return ctx;
@@ -237,14 +265,14 @@ function startLoop(theme) {
 
 // --- public API --------------------------------------------------------------
 
-/** Ask for a theme. Starts it if sound is on; otherwise remembered for unmute. */
-export function play(themeId) {
-  wanted = themeId;
+/** Ask for a reel's music. Starts it if sound is on; otherwise remembered for unmute. */
+export function play(music) {
+  wanted = music;
   if (!ctx || muted) return;
-  if (current?.id === themeId) return;
+  const theme = themeFor(music);
+  if (current?.id === theme.id) return;
   current?.stop();
-  const theme = THEMES[themeId];
-  current = theme ? { id: themeId, stop: startLoop(theme) } : null;
+  current = { id: theme.id, stop: startLoop(theme) };
 }
 
 export function stop() {
@@ -267,7 +295,7 @@ export async function setMuted(next) {
     master.gain.cancelScheduledValues(c.currentTime);
     master.gain.setValueAtTime(master.gain.value, c.currentTime);
     master.gain.linearRampToValueAtTime(0.9, c.currentTime + 0.3);
-    if (wanted && current?.id !== wanted) {
+    if (wanted) {
       current?.stop();
       current = null;
       play(wanted);

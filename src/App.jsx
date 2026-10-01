@@ -14,7 +14,8 @@ import BackToTop from "./components/BackToTop";
 import ViewModeToggle from "./components/ViewModeToggle";
 import { useViewMode } from "./hooks/useViewMode";
 import { useRouteMeta } from "./hooks/useRouteMeta";
-import { Routes, Route, useLocation } from "react-router-dom";
+import { useScrollDim } from "./hooks/useScrollDim";
+import { Link, Routes, Route, useLocation } from "react-router-dom";
 import { scrollToInstantly, withInstantScroll } from "./utils/instantScroll";
 import "./App.css";
 import "./styles/Global.css";
@@ -62,7 +63,8 @@ const scrolledBeforeHydration = () => {
 function App() {
   const { pathname, hash } = useLocation();
   const [gameActive, setGameActive] = useState(false);
-  const [showGameInfo, setShowGameInfo] = useState(false);
+  // Fixed controls step back while the visitor reads down the page.
+  const dim = useScrollDim();
   const knownRoute = isKnownRoute(pathname);
   const { view, setView, isAgent } = useViewMode();
   // Game mode is a human-view feature; switching to the agent view turns it
@@ -139,46 +141,12 @@ function App() {
       {knownRoute && (
         <NavBar sectionLinks={!isAgent} brandHref={isAgent ? "/?view=agent" : "/"} />
       )}
+      {/* Reels: the same portfolio as a swipeable feed. Human view only. */}
       {showGame && (
-        <div className="game-toggle-fixed">
-          <div className="game-toggle-row">
-            <button
-              className={`game-toggle-btn${gameActive ? " game-toggle-btn--on" : ""}`}
-              onClick={() => setGameActive((a) => !a)}
-              title={gameActive ? "Disable game mode" : "Enable game mode"}
-            >
-              <span className="game-toggle-dot" />
-              game mode
-            </button>
-            {gameActive && (
-              <button
-                className="game-info-btn"
-                onMouseEnter={() => setShowGameInfo(true)}
-                onMouseLeave={() => setShowGameInfo(false)}
-              >
-                i
-              </button>
-            )}
-          </div>
-          {showGameInfo && gameActive && (
-            <div className="robot-game-info">
-              <div className="robot-game-info-title">how to play</div>
-              <div className="robot-game-info-row">
-                <span className="robot-game-key">left/right</span>
-                <span>move</span>
-              </div>
-              <div className="robot-game-info-row">
-                <span className="robot-game-key">space</span>
-                <span>jump</span>
-              </div>
-              <div className="robot-game-info-row">
-                <span className="robot-game-key">scroll</span>
-                <span>explore</span>
-              </div>
-              <div className="robot-game-info-goal">collect your scattered brain cells</div>
-            </div>
-          )}
-        </div>
+        <Link to="/reels" className={`reels-pill${dim && !gameActive ? " reels-pill--dim" : ""}`}>
+          <span className="reels-pill-dot" aria-hidden="true" />
+          Reels
+        </Link>
       )}
       {knownRoute && <RobotGame active={gameActive && showGame} />}
       {/* AgentView renders its own <main>, so only the human view gets one here. */}
@@ -215,7 +183,9 @@ function App() {
         </ErrorBoundary>
       </ContentRoot>
       {knownRoute && <BackToTop />}
-      {knownRoute && <ViewModeToggle view={view} onChange={changeView} hidden={gameActive} />}
+      {knownRoute && (
+        <ViewModeToggle view={view} onChange={changeView} gameActive={gameActive} onGameChange={setGameActive} dim={dim} />
+      )}
     </div>
   );
 }

@@ -24,7 +24,7 @@ import { portfolio, SITE_URL } from "../data/portfolio";
 import { askClaudeUrl, askChatGptUrl } from "../lib/askAi";
 import { useHydrated } from "../hooks/useHydrated";
 import * as audio from "../lib/reelAudio";
-import { THEMES } from "../lib/reelAudio";
+import { themeFor } from "../lib/reelAudio";
 import "../styles/Reels.css";
 
 const { profile, links } = portfolio;
@@ -337,7 +337,7 @@ const Reels = () => {
 
   const total = reels.length;
   const current = reels[active];
-  const theme = THEMES[current.music];
+  const theme = themeFor(current.music);
 
   // Mount: remember the feed was seen (index.html only redirects phones here
   // once per session) and lock the page behind the feed, which scrolls itself.
@@ -565,12 +565,14 @@ const Reels = () => {
                     <div className="ig-audio">
                       <MusicNoteRoundedIcon fontSize={13} />
                       <span className="ig-audio-track">
-                        <span>
-                          {HANDLE} · Original audio — {THEMES[reel.music].name} · {THEMES[reel.music].key} · {THEMES[reel.music].bpm} bpm ·{" "}
-                        </span>
-                        <span aria-hidden="true">
-                          {HANDLE} · Original audio — {THEMES[reel.music].name} · {THEMES[reel.music].key} · {THEMES[reel.music].bpm} bpm ·{" "}
-                        </span>
+                        {[0, 1].map((copy) => {
+                          const t = themeFor(reel.music);
+                          return (
+                            <span key={copy} aria-hidden={copy === 1 ? "true" : undefined}>
+                              {HANDLE} · Original audio — {t.name} · {t.key} · {t.bpm} bpm ·{" "}
+                            </span>
+                          );
+                        })}
                       </span>
                     </div>
                   </div>

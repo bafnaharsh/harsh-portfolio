@@ -10,22 +10,8 @@
   will-change: transform;
 }
 
-.game-toggle-fixed {
-  position: fixed;
-  top: 74px;
-  left: 20px;
-  z-index: 1031;
-  pointer-events: all;
-}
-
-.game-toggle-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* Colour scheme shared with the Human/Agent pill (ViewModeToggle.css):
-   lifted blue surface, purple accents, solid purple + navy text when on. */
+/* "i" button beside the view pill while the game runs; same surface as the
+   pill (ViewModeToggle.css). The Game segment itself is styled there. */
 .game-info-btn {
   width: 22px;
   height: 22px;
@@ -50,57 +36,11 @@
   color: #ffffff;
 }
 
-.game-toggle-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  background: linear-gradient(180deg, #34507f 0%, #263d66 100%);
-  border: 1px solid rgba(191, 159, 212, 0.6);
-  border-radius: 20px;
-  color: var(--white);
-  font-family: "NTR", sans-serif;
-  font-size: 13px;
-  letter-spacing: 0.9px;
-  text-transform: uppercase;
-  padding: 5px 13px 5px 10px;
-  cursor: pointer;
-  box-shadow: 0 6px 18px rgba(2, 12, 27, 0.5),
-    inset 0 1px 0 rgba(204, 214, 246, 0.14);
-  transition: border-color 0.2s, color 0.2s, background 0.2s;
-}
-.game-toggle-btn:hover {
-  border-color: rgba(232, 216, 244, 0.85);
-  color: #ffffff;
-}
-.game-toggle-btn.game-toggle-btn--on {
-  border-color: rgba(232, 216, 244, 0.7);
-  color: var(--navy);
-  font-weight: 700;
-  background: linear-gradient(180deg, #cdb3e0 0%, #bf9fd4 100%);
-  box-shadow: 0 2px 12px rgba(191, 159, 212, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
-}
-
-.game-toggle-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--slate);
-  opacity: 0.7;
-  transition: background 0.2s;
-  flex-shrink: 0;
-}
-.game-toggle-btn--on .game-toggle-dot {
-  background: var(--navy);
-  opacity: 1;
-  box-shadow: 0 0 6px rgba(10, 25, 47, 0.7);
-  animation: robot-pulse 1.8s ease-in-out infinite;
-}
-
 .robot-game-info {
   position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
   background: rgba(10, 25, 47, 0.93);
   border: 1px solid rgba(191, 159, 212, 0.4);
   border-radius: 10px;
@@ -275,7 +215,6 @@
 }
 
 @media (max-width: 800px) {
-  .game-toggle-fixed,
   .game-info-btn,
   .robot-game-canvas,
   .robot-game-info,

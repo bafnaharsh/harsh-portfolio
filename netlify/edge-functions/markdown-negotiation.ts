@@ -66,8 +66,26 @@ export default async (request: Request, _context: Context) => {
 
 export const config: Config = {
   path: "/*",
+  // Only invoke the function when the Accept header mentions markdown at all
+  // (case-insensitive; prefersMarkdown() then applies the q-value rules).
+  // Browsers never send text/markdown, so ordinary page views skip the edge
+  // function entirely and go straight to the CDN-cached static HTML instead
+  // of paying an edge-function invocation on every navigation.
+  //
+  // Caching note: the HTML for these routes is served without `Vary: Accept`
+  // on purpose. Netlify factors standard `Vary` headers into its CDN cache key,
+  // so it would split the cached HTML per distinct browser Accept string (more
+  // edge misses). It is not needed for correctness either: this function is
+  // not configured with `cache: "manual"`, so its markdown responses are never
+  // stored in Netlify's cache, and edge functions run before static content is
+  // served, so a markdown request is never answered with cached HTML.
+  header: {
+    accept: "[Tt][Ee][Xx][Tt]/([Xx]-)?[Mm][Aa][Rr][Kk][Dd][Oo][Ww][Nn]",
+  },
   excludedPath: [
     "/assets/*",
+    "/fonts/*",
+    "/previews/*",
     "/_md/*",
     "/api/*",
     "/.well-known/*",

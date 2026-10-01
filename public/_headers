@@ -1,5 +1,15 @@
 # Netlify custom headers. Apply to files served from the publish directory;
 # edge-function responses set their own headers.
+#
+# CDN caching: there is deliberately no Netlify-CDN-Cache-Control here. Netlify
+# already caches every static file on its edge for up to a year and purges it
+# on each deploy (https://docs.netlify.com/platform/caching/), and the
+# `durable` directive "is currently only compatible with Netlify Function
+# responses", so adding it to static files would do nothing. The Cache-Control
+# values below only steer browsers. No HTML route sends `Vary: Accept` either:
+# Netlify keys its cache on standard Vary values, which would split the cached
+# HTML per browser Accept string (see markdown-negotiation.ts for why it is not
+# needed).
 
 /*
   X-Content-Type-Options: nosniff

@@ -109,6 +109,19 @@ for (const [route, ok] of ROUTES) {
   check("Zero console errors", errors.length === 0, errors.join(" ; ").slice(0, 300));
   await ctx.close();
 
+  // A malformed percent-escape in the hash must never take a page down.
+  {
+    const { ctx: cb, page: pb } = await open(1280, 800);
+    const pageErrors = [];
+    pb.on("pageerror", (e) => pageErrors.push(e.message));
+    for (const route of ["/", "/photography", "/resume", "/reels"]) {
+      await pb.goto(BASE + route + "#%E0%A4%A", { waitUntil: "networkidle" });
+      await pb.waitForTimeout(500);
+      check(`Malformed hash is harmless on ${route}`, pageErrors.length === 0 && (await pb.locator(".navbar, .ig-feed").count()) > 0, pageErrors.join(" ; "));
+    }
+    await cb.close();
+  }
+
   // Phones: the pill is Human/Agent, and the reels start unmuted.
   const { ctx: c2, page: p2 } = await open(390, 844);
   await p2.goto(BASE + "/reels", { waitUntil: "networkidle" }); await p2.waitForTimeout(800);

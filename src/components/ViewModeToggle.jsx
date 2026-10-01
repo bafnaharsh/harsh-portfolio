@@ -44,7 +44,7 @@ const ViewModeToggle = ({ view, onChange, dim = false }) => {
   };
 
   return (
-    <div className={`view-toggle${dim ? " view-toggle--dim" : ""}`} data-view-toggle data-view={view}>
+    <aside className={`view-toggle${dim ? " view-toggle--dim" : ""}`} aria-label="View mode" data-view-toggle data-view={view}>
       <div
         className="view-toggle-group"
         role="radiogroup"
@@ -74,7 +74,7 @@ const ViewModeToggle = ({ view, onChange, dim = false }) => {
       <span className="view-toggle-live" aria-live="polite">
         {view === VIEW_AGENT ? "Agent view: markdown profile" : "Human view"}
       </span>
-    </div>
+    </aside>
   );
 };
 

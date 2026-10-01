@@ -23,6 +23,7 @@ import { reels } from "../data/reels";
 import { portfolio, SITE_URL } from "../data/portfolio";
 import { askClaudeUrl, askChatGptUrl } from "../lib/askAi";
 import { useHydrated } from "../hooks/useHydrated";
+import { safeDecode } from "../utils/safeDecode";
 import * as audio from "../lib/reelAudio";
 import { themeFor } from "../lib/reelAudio";
 import "../styles/Reels.css";
@@ -400,7 +401,7 @@ const Reels = () => {
 
   // Deep links: /reels#project-... opens on that reel; the URL follows along.
   useEffect(() => {
-    const id = decodeURIComponent(window.location.hash.slice(1));
+    const id = safeDecode(window.location.hash.slice(1));
     const el = id && document.getElementById(id);
     if (el && feedRef.current) feedRef.current.scrollTop = el.offsetTop;
   }, []);

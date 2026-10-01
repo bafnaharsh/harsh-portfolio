@@ -16,6 +16,7 @@ import { useRouteMeta } from "./hooks/useRouteMeta";
 import { useScrollDim } from "./hooks/useScrollDim";
 import { Link, Routes, Route, useLocation } from "react-router-dom";
 import { scrollToInstantly, withInstantScroll } from "./utils/instantScroll";
+import { safeDecode } from "./utils/safeDecode";
 import "./App.css";
 import "./styles/Global.css";
 
@@ -80,7 +81,7 @@ function App() {
   // which shrinks the sections above by ~90px (unless the visitor has already
   // scrolled away from where we put them).
   useEffect(() => {
-    const id = hash ? decodeURIComponent(hash.slice(1)) : "";
+    const id = hash ? safeDecode(hash.slice(1)) : "";
     let frame = 0;
     let tries = 0;
     let target = null;
@@ -136,10 +137,12 @@ function App() {
       )}
       {/* Reels: the same portfolio as a swipeable feed. Human view only. */}
       {showReelsPill && (
-        <Link to="/reels" className={`reels-pill${dim ? " reels-pill--dim" : ""}`}>
-          <span className="reels-pill-dot" aria-hidden="true" />
-          Doomscroll the portfolio
-        </Link>
+        <aside aria-label="Shortcut">
+          <Link to="/reels" className={`reels-pill${dim ? " reels-pill--dim" : ""}`}>
+            <span className="reels-pill-dot" aria-hidden="true" />
+            Doomscroll the portfolio
+          </Link>
+        </aside>
       )}
       {/* AgentView renders its own <main>, so only the human view gets one here. */}
       <ContentRoot id="content" tabIndex={-1}>

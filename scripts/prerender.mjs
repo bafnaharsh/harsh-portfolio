@@ -94,6 +94,9 @@ for (const route of prerenderRoutes()) {
   const html = template
     .replace(homeHead, () => staticHeadHtml(route))
     .replace(/\n\s*<\/head>/, (end) => pageLinks(route) + end)
+    // /reels is set in the system font (Instagram look); preloading NTR
+    // there only earns a "preloaded but unused" console warning.
+    .replace(/\n\s*<link rel="preload"[^>]*NTR-Regular\.woff2[^>]*>/, (tag) => (route === "/reels" ? "" : tag))
     .replace(ROOT_DIV, () => `<div id="root" data-prerendered="${route}">${markup}</div>`);
   const file = prerenderFile(route);
   mkdirSync(dirname(join(DIST, file)), { recursive: true });

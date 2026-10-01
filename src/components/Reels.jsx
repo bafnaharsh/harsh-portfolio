@@ -2,28 +2,35 @@ import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore }
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowBackRoundedIcon,
-  ChatBubbleRoundedIcon,
+  ChatBubbleOutlineRoundedIcon,
   ChatGPTIcon,
   ClaudeIcon,
   CloseRoundedIcon,
   EmailRoundedIcon,
+  FavoriteBorderRoundedIcon,
   FavoriteRoundedIcon,
   GitHubIcon,
   KeyboardArrowDownRoundedIcon,
   KeyboardArrowUpRoundedIcon,
   LinkedInIcon,
+  MoreHorizRoundedIcon,
   MusicNoteRoundedIcon,
-  ShareRoundedIcon,
+  SendRoundedIcon,
+  VolumeOffRoundedIcon,
+  VolumeUpRoundedIcon,
 } from "./Icons";
 import { reels } from "../data/reels";
 import { portfolio, SITE_URL } from "../data/portfolio";
 import { askClaudeUrl, askChatGptUrl } from "../lib/askAi";
 import { useHydrated } from "../hooks/useHydrated";
+import * as audio from "../lib/reelAudio";
+import { THEMES } from "../lib/reelAudio";
 import "../styles/Reels.css";
 
 const { profile, links } = portfolio;
-const HANDLE = "@" + profile.name.toLowerCase().replace(/\s+/g, "");
+const HANDLE = profile.name.toLowerCase().replace(/\s+/g, "");
 const LIKES_KEY = "reels:likes";
+const SEEN_KEY = "reels:seen";
 
 // --- small helpers ---------------------------------------------------------
 
@@ -39,9 +46,23 @@ const formatStat = (stat, value) => {
 
 const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 
+const photoSrcSet = (photo) =>
+  [
+    ...(photo.variants || []).map((w) => `${photo.src.replace(/\.webp$/, `-${w}w.webp`)} ${w}w`),
+    `${photo.src} ${photo.width}w`,
+  ].join(", ");
+
+// What the "comments" sheet lists for a reel: its bullets, or the closest thing.
+const commentsFor = (reel) => {
+  if (reel.details?.length) return reel.details.map((text) => ({ text }));
+  if (reel.certs) return reel.certs.map((c) => ({ text: `${c.name} · ${c.issuer}`, to: `/certificate/${c.slug}` }));
+  if (reel.lines) return reel.lines.map((text) => ({ text }));
+  return [{ text: reel.caption }];
+};
+
 // Browser-only state read through useSyncExternalStore: the server snapshot
-// (motion allowed, nothing liked) is what the pre-render and the hydration
-// pass use, so the markup never mismatches; React re-renders right after.
+// (motion allowed, nothing liked, muted) is what the pre-render and the
+// hydration pass use, so the markup never mismatches; React re-renders after.
 const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
 const subscribeReduce = (onChange) => {
   if (typeof window.matchMedia !== "function") return () => {};
@@ -52,7 +73,6 @@ const subscribeReduce = (onChange) => {
 const getReduce = () => typeof window.matchMedia === "function" && window.matchMedia(REDUCE_QUERY).matches;
 const getReduceServer = () => false;
 
-// Likes live in localStorage, behind a tiny store.
 const NO_LIKES = {};
 let likesCache = null;
 const likeListeners = new Set();
@@ -84,7 +104,6 @@ const setLike = (id, force) => {
 // pre-rendered HTML and a no-JS visitor see), then counts up from 0 each
 // time the reel becomes active.
 function CountUp({ stat, active, reduced }) {
-  // Only animation frames set this; outside the count-up the final value shows.
   const [animated, setAnimated] = useState(null);
   useEffect(() => {
     if (!active || reduced) return undefined;
@@ -100,133 +119,116 @@ function CountUp({ stat, active, reduced }) {
   }, [active, reduced, stat.value]);
   const value = active && !reduced && animated != null ? animated : stat.value;
   return (
-    <div className="reel-stat anim anim--pop" style={stagger(1)}>
-      <span className="reel-stat-value">{formatStat(stat, value)}</span>
-      <span className="reel-stat-label">{stat.label}</span>
+    <div className="ig-stat anim anim--pop" style={stagger(2)}>
+      <span className="ig-stat-value">{formatStat(stat, value)}</span>
+      <span className="ig-stat-label">{stat.label}</span>
     </div>
   );
 }
 
-const photoSrcSet = (photo) =>
-  [
-    ...(photo.variants || []).map((w) => `${photo.src.replace(/\.webp$/, `-${w}w.webp`)} ${w}w`),
-    `${photo.src} ${photo.width}w`,
-  ].join(", ");
+const Avatar = ({ size = 40, ring = true, className = "" }) => (
+  <span className={`ig-avatar${ring ? " ig-avatar--ring" : ""} ${className}`} style={{ "--size": `${size}px` }} aria-hidden="true">
+    <img src="/icon.svg" alt="" width={size} height={size} />
+  </span>
+);
 
 // --- one reel's main content, by type --------------------------------------
 
-function ReelStage({ reel, active, reduced, onWatchAgain }) {
+function Stage({ reel, active, reduced, onWatchAgain }) {
   switch (reel.type) {
     case "intro":
       return (
-        <div className="reel-stage reel-stage--center">
-          <img className="reel-intro-blob anim anim--drop" style={stagger(0)} src="/icon.svg" alt="" width="96" height="96" />
-          <h1 className="reel-intro-name" aria-label={reel.title}>
-            {/* Letters animate one by one, but each word stays on one line. */}
-            {reel.title.split(" ").map((word, w, words) => {
-              const offset = words.slice(0, w).join(" ").length + (w ? 1 : 0);
-              return (
-                <React.Fragment key={w}>
-                  {w > 0 && " "}
-                  <span className="reel-intro-word" aria-hidden="true">
-                    {word.split("").map((ch, i) => (
-                      <span key={i} className="anim anim--letter" style={stagger(offset + i + 2)}>
-                        {ch}
-                      </span>
-                    ))}
-                  </span>
-                </React.Fragment>
-              );
-            })}
-          </h1>
-          <div className="reel-sub anim anim--rise" style={stagger(16)}>{reel.subtitle}</div>
-          <div className="reel-swipe-hint anim anim--rise" style={stagger(20)} aria-hidden="true">
-            <KeyboardArrowUpRoundedIcon fontSize={28} />
-            <span>swipe up</span>
+        <div className="ig-stage ig-stage--center">
+          <Avatar size={112} className="anim anim--drop" />
+          <h1 className="ig-h1 anim anim--rise" style={stagger(2)}>{reel.title}</h1>
+          <div className="ig-lead anim anim--rise" style={stagger(3)}>{reel.subtitle}</div>
+          <div className="ig-pill anim anim--pop" style={stagger(4)}>📍 {reel.location}</div>
+          <div className="ig-swipe anim anim--rise" style={stagger(8)} aria-hidden="true">
+            <KeyboardArrowUpRoundedIcon fontSize={26} />
+            swipe up
           </div>
         </div>
       );
     case "about":
       return (
-        <div className="reel-stage">
-          <h2 className="reel-title anim anim--rise" style={stagger(0)}>{reel.title}</h2>
-          {reel.lines.map((line, i) => (
-            <div key={i} className="reel-line anim anim--rise" style={stagger(i + 1)}>{line}</div>
-          ))}
-          <div className="reel-chips">
+        <div className="ig-stage ig-stage--center">
+          <div className="ig-kicker anim anim--rise" style={stagger(0)}>{reel.title}</div>
+          <p className="ig-quote anim anim--rise" style={stagger(1)}>{reel.lines[0]}</p>
+          <p className="ig-body anim anim--rise" style={stagger(2)}>{reel.lines[1]}</p>
+          <div className="ig-chips ig-chips--center">
             {reel.chips.map((c, i) => (
-              <span key={c} className="reel-chip anim anim--pop" style={stagger(i + 4)}>{c}</span>
+              <span key={c} className="ig-chip anim anim--pop" style={stagger(i + 3)}>{c}</span>
             ))}
           </div>
         </div>
       );
     case "job":
       return (
-        <div className="reel-stage">
-          <div className="reel-kicker anim anim--rise" style={stagger(0)}>now playing · experience</div>
-          <h2 className="reel-title anim anim--rise" style={stagger(0)}>{reel.title}</h2>
-          <a className="reel-sub reel-sub--link anim anim--rise" style={stagger(1)} href={reel.link} target="_blank" rel="noopener noreferrer">
-            {reel.subtitle}
-          </a>
-          <div className="reel-meta anim anim--rise" style={stagger(2)}>{reel.meta}</div>
+        <div className="ig-stage">
+          <div className="ig-kicker anim anim--rise" style={stagger(0)}>experience</div>
+          <h2 className="ig-h2 anim anim--rise" style={stagger(0)}>{reel.title}</h2>
+          <div className="ig-lead anim anim--rise" style={stagger(1)}>{reel.subtitle}</div>
+          <div className="ig-mono anim anim--rise" style={stagger(1)}>{reel.meta}</div>
           {reel.stat && <CountUp stat={reel.stat} active={active} reduced={reduced} />}
-          {/* The bullets arrive like live comments. */}
-          <div className="reel-comments" aria-label="Highlights">
-            {reel.comments.map((c, i) => (
-              <div key={i} className="reel-comment anim anim--comment" style={stagger(i * 6 + 6)}>
-                <span className="reel-comment-avatar" aria-hidden="true">h</span>
-                <span className="reel-comment-body">
-                  <span className="reel-comment-handle">{HANDLE}</span>
-                  {c}
+          <ul className="ig-comments" aria-label="Highlights">
+            {reel.details.map((text, i) => (
+              <li key={i} className="ig-comment anim anim--comment" style={stagger(i * 5 + 5)}>
+                <Avatar size={26} ring={false} />
+                <span>
+                  <b>{HANDLE}</b> {text}
                 </span>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       );
     case "project":
       return (
-        <div className="reel-stage">
-          <div className="reel-kicker anim anim--rise" style={stagger(0)}>{reel.subtitle}</div>
-          <h2 className="reel-title anim anim--rise" style={stagger(0)}>{reel.title}</h2>
+        <div className="ig-stage">
+          <div className="ig-kicker anim anim--rise" style={stagger(0)}>{reel.subtitle}</div>
+          <h2 className="ig-h2 anim anim--rise" style={stagger(0)}>{reel.title}</h2>
           {reel.stat && <CountUp stat={reel.stat} active={active} reduced={reduced} />}
-          <div className="reel-line anim anim--rise" style={stagger(3)}>{reel.summary}</div>
-          <div className="reel-chips">
+          <p className="ig-body anim anim--rise" style={stagger(3)}>{reel.summary}</p>
+          <div className="ig-chips">
             {reel.chips.map((c, i) => (
-              <span key={c} className="reel-chip anim anim--pop" style={stagger(i + 5)}>{c}</span>
+              <span key={c} className="ig-chip anim anim--pop" style={stagger(i + 4)}>{c}</span>
             ))}
           </div>
         </div>
       );
     case "skills":
       return (
-        <div className="reel-stage reel-stage--wide">
-          <h2 className="reel-title anim anim--rise" style={stagger(0)}>{reel.title}</h2>
-          {reel.groups.map((g, i) => (
-            <div key={g.group} className="reel-marquee anim anim--rise" style={stagger(i + 1)}>
-              <div className="reel-marquee-label">{g.group}</div>
-              <div className={`reel-marquee-track${i % 2 ? " reel-marquee-track--rev" : ""}`}>
-                {[0, 1].map((copy) => (
-                  <div key={copy} className="reel-marquee-run" aria-hidden={copy === 1 ? "true" : undefined}>
-                    {g.items.map((it) => (
-                      <span key={it} className="reel-chip">{it}</span>
-                    ))}
-                  </div>
-                ))}
+        <div className="ig-stage ig-stage--flush">
+          <div className="ig-kicker anim anim--rise" style={stagger(0)}>skills</div>
+          <h2 className="ig-h2 anim anim--rise" style={stagger(0)}>{reel.title}</h2>
+          <div className="ig-marquees">
+            {reel.groups.map((g, i) => (
+              <div key={g.group} className="ig-marquee anim anim--rise" style={stagger(i + 1)}>
+                <div className="ig-marquee-label">{g.group}</div>
+                <div className={`ig-marquee-track${i % 2 ? " ig-marquee-track--rev" : ""}`}>
+                  {[0, 1].map((copy) => (
+                    <div key={copy} className="ig-marquee-run" aria-hidden={copy === 1 ? "true" : undefined}>
+                      {g.items.map((it) => (
+                        <span key={it} className="ig-chip">{it}</span>
+                      ))}
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       );
     case "certs":
       return (
-        <div className="reel-stage">
-          <h2 className="reel-title anim anim--rise" style={stagger(0)}>{reel.title}</h2>
-          <div className="reel-certs">
+        <div className="ig-stage">
+          <div className="ig-kicker anim anim--rise" style={stagger(0)}>certifications</div>
+          <h2 className="ig-h2 anim anim--rise" style={stagger(0)}>{reel.title}</h2>
+          <div className="ig-certs">
             {reel.certs.map((c, i) => (
-              <Link key={c.slug} to={`/certificate/${c.slug}`} className="reel-cert anim anim--flip" style={stagger(i + 1)}>
-                <span className="reel-cert-name">{c.name}</span>
-                <span className="reel-cert-issuer">{c.issuer}</span>
+              <Link key={c.slug} to={`/certificate/${c.slug}`} className="ig-cert anim anim--flip" style={stagger(i + 1)}>
+                <span className="ig-cert-name">{c.name}</span>
+                <span className="ig-cert-issuer">{c.issuer}</span>
               </Link>
             ))}
           </div>
@@ -234,58 +236,47 @@ function ReelStage({ reel, active, reduced, onWatchAgain }) {
       );
     case "education":
       return (
-        <div className="reel-stage">
-          <h2 className="reel-title anim anim--rise" style={stagger(0)}>{reel.title}</h2>
-          {reel.schools.map((s, i) => (
-            <div key={s.institution} className={`reel-school anim ${i % 2 ? "anim--from-right" : "anim--from-left"}`} style={stagger(i * 2 + 1)}>
-              <div className="reel-school-years">{s.start} — {s.end}</div>
-              <div className="reel-school-name">{s.institution}</div>
-              <div className="reel-school-detail">{s.qualification}</div>
-              <div className="reel-school-detail">{s.detail} · {s.location}</div>
-            </div>
-          ))}
+        <div className="ig-stage">
+          <div className="ig-kicker anim anim--rise" style={stagger(0)}>education</div>
+          <h2 className="ig-h2 anim anim--rise" style={stagger(0)}>{reel.title}</h2>
+          <ol className="ig-timeline">
+            {reel.schools.map((s, i) => (
+              <li key={s.institution} className={`ig-school anim ${i % 2 ? "anim--from-right" : "anim--from-left"}`} style={stagger(i * 2 + 1)}>
+                <div className="ig-mono">{s.start} — {s.end}</div>
+                <div className="ig-school-name">{s.institution}</div>
+                <div className="ig-school-detail">{s.qualification}</div>
+                <div className="ig-school-detail ig-school-detail--dim">{s.detail} · {s.location}</div>
+              </li>
+            ))}
+          </ol>
         </div>
       );
     case "photo":
-      return (
-        <div className="reel-stage reel-stage--photo">
-          <img
-            className="reel-photo"
-            src={reel.photo.src}
-            srcSet={photoSrcSet(reel.photo)}
-            sizes="(max-width: 600px) 100vw, 440px"
-            width={reel.photo.width}
-            height={reel.photo.height}
-            alt={reel.photo.title}
-            loading="lazy"
-            decoding="async"
-          />
-        </div>
-      );
+      return null; // the photo is the background
     case "outro":
       return (
-        <div className="reel-stage reel-stage--center">
-          <img className="reel-intro-blob reel-intro-blob--wave anim anim--drop" style={stagger(0)} src="/icon.svg" alt="" width="80" height="80" />
-          <h2 className="reel-title anim anim--rise" style={stagger(1)}>{reel.title}</h2>
-          <div className="reel-sub anim anim--rise" style={stagger(2)}>{reel.subtitle}</div>
-          <div className="reel-outro-links">
-            <a className="reel-cta anim anim--pop" style={stagger(4)} href={links.email}>
+        <div className="ig-stage ig-stage--center">
+          <Avatar size={88} className="anim anim--drop" />
+          <h2 className="ig-h2 anim anim--rise" style={stagger(1)}>{reel.title}</h2>
+          <div className="ig-lead anim anim--rise" style={stagger(2)}>{reel.subtitle}</div>
+          <div className="ig-ctas">
+            <a className="ig-cta ig-cta--solid anim anim--pop" style={stagger(4)} href={links.email}>
               <EmailRoundedIcon fontSize={18} /> say hi
             </a>
-            <a className="reel-cta anim anim--pop" style={stagger(5)} href={links.linkedin} target="_blank" rel="noopener noreferrer">
+            <a className="ig-cta anim anim--pop" style={stagger(5)} href={links.linkedin} target="_blank" rel="noopener noreferrer">
               <LinkedInIcon fontSize={18} /> linkedin
             </a>
-            <a className="reel-cta anim anim--pop" style={stagger(6)} href={links.github} target="_blank" rel="noopener noreferrer">
+            <a className="ig-cta anim anim--pop" style={stagger(6)} href={links.github} target="_blank" rel="noopener noreferrer">
               <GitHubIcon fontSize={18} /> github
             </a>
-            <a className="reel-cta anim anim--pop" style={stagger(7)} href={askClaudeUrl} target="_blank" rel="noopener noreferrer">
+            <a className="ig-cta anim anim--pop" style={stagger(7)} href={askClaudeUrl} target="_blank" rel="noopener noreferrer">
               <ClaudeIcon fontSize={18} /> ask claude
             </a>
-            <a className="reel-cta anim anim--pop" style={stagger(8)} href={askChatGptUrl} target="_blank" rel="noopener noreferrer">
+            <a className="ig-cta anim anim--pop" style={stagger(8)} href={askChatGptUrl} target="_blank" rel="noopener noreferrer">
               <ChatGPTIcon fontSize={18} /> ask chatgpt
             </a>
           </div>
-          <button type="button" className="reel-rewatch anim anim--rise" style={stagger(10)} onClick={onWatchAgain}>
+          <button type="button" className="ig-rewatch anim anim--rise" style={stagger(10)} onClick={onWatchAgain}>
             ↺ watch again
           </button>
         </div>
@@ -295,36 +286,77 @@ function ReelStage({ reel, active, reduced, onWatchAgain }) {
   }
 }
 
+// The like / comments / share / more column. Rendered inside each reel (the
+// phone layout) and once beside the card for the active reel (desktop);
+// Reels.css shows one or the other.
+function Rail({ reel, liked, onLike, onComments, onShare, onMore }) {
+  const count = commentsFor(reel).length;
+  return (
+    <div className="ig-rail-items">
+      <button type="button" className={`ig-action${liked ? " is-liked" : ""}`} aria-pressed={liked} aria-label="Like" onClick={onLike}>
+        {liked ? <FavoriteRoundedIcon fontSize={28} /> : <FavoriteBorderRoundedIcon fontSize={28} />}
+        <span>{liked ? "Liked" : "Like"}</span>
+      </button>
+      <button type="button" className="ig-action" aria-label={`${count} comments`} onClick={onComments}>
+        <ChatBubbleOutlineRoundedIcon fontSize={27} />
+        <span>{count}</span>
+      </button>
+      <button type="button" className="ig-action" aria-label="Share" onClick={onShare}>
+        <SendRoundedIcon fontSize={27} />
+        <span>Share</span>
+      </button>
+      <button type="button" className="ig-action" aria-label="More options" onClick={onMore}>
+        <MoreHorizRoundedIcon fontSize={26} />
+      </button>
+      <span className="ig-audio-tile" aria-hidden="true">
+        <img src="/icon.svg" alt="" width="22" height="22" />
+      </span>
+    </div>
+  );
+}
+
 // --- the feed -------------------------------------------------------------
 
 const Reels = () => {
   const navigate = useNavigate();
   const feedRef = useRef(null);
   const lastTapRef = useRef({ t: 0, x: 0, y: 0 });
-  const toastTimer = useRef(0);
   const heartId = useRef(0);
   const [active, setActive] = useState(0);
+  const [hearts, setHearts] = useState([]);
+  const [sheet, setSheet] = useState(null); // { kind: "comments" | "more", index }
+  const [toast, setToast] = useState(null); // { text, seq }
+  const [soundTouched, setSoundTouched] = useState(false);
+
   // Animations only switch on after hydration, so the pre-rendered HTML (and
   // a visitor without JavaScript) shows every reel's content statically.
   const live = useHydrated();
   const reduced = useSyncExternalStore(subscribeReduce, getReduce, getReduceServer);
   const likes = useSyncExternalStore(subscribeLikes, readLikes, () => NO_LIKES);
-  const [hearts, setHearts] = useState([]);
-  const [sheet, setSheet] = useState(null);
-  const [toast, setToast] = useState("");
+  const muted = useSyncExternalStore(audio.subscribe, audio.isMuted, audio.isMutedServer);
 
   const total = reels.length;
   const current = reels[active];
+  const theme = THEMES[current.music];
 
-  // Lock the page behind the feed (the feed is its own scroller).
+  // Mount: remember the feed was seen (index.html only redirects phones here
+  // once per session) and lock the page behind the feed, which scrolls itself.
   useEffect(() => {
+    try {
+      sessionStorage.setItem(SEEN_KEY, "1");
+    } catch {
+      /* ignore */
+    }
     const root = document.documentElement;
     const prevOverflow = root.style.overflow;
     root.style.overflow = "hidden";
-    const timer = toastTimer;
+    const onVisibility = () => (document.hidden ? audio.suspend() : audio.resume());
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       root.style.overflow = prevOverflow;
-      clearTimeout(timer.current);
+      document.removeEventListener("visibilitychange", onVisibility);
+      audio.setMuted(true);
+      audio.stop();
     };
   }, []);
 
@@ -340,9 +372,14 @@ const Reels = () => {
       },
       { root: feed, threshold: 0.6 }
     );
-    feed.querySelectorAll(".reel").forEach((el) => io.observe(el));
+    feed.querySelectorAll(".ig-reel").forEach((el) => io.observe(el));
     return () => io.disconnect();
   }, []);
+
+  // Each reel has its own loop; the engine remembers it while muted.
+  useEffect(() => {
+    audio.play(reels[active].music);
+  }, [active]);
 
   // Deep links: /reels#project-... opens on that reel; the URL follows along.
   useEffect(() => {
@@ -368,13 +405,18 @@ const Reels = () => {
     [reduced, total]
   );
 
-  const showToast = (text) => {
-    setToast(text);
-    clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(""), 1600);
-  };
+  // A toast hides itself 1.6s after the latest one was shown.
+  const showToast = (text) => setToast((prev) => ({ text, seq: (prev?.seq ?? 0) + 1 }));
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = setTimeout(() => setToast(null), 1600);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
-  const like = setLike;
+  const toggleMute = useCallback(() => {
+    setSoundTouched(true);
+    audio.setMuted(!audio.isMuted());
+  }, []);
 
   const burst = (x, y) => {
     const key = ++heartId.current;
@@ -386,7 +428,7 @@ const Reels = () => {
   const onDoubleLike = (reel, clientX, clientY) => {
     const box = feedRef.current?.getBoundingClientRect();
     if (box) burst(clientX - box.left, clientY - box.top);
-    like(reel.id, true);
+    setLike(reel.id, true);
   };
   const onPointerUp = (reel) => (e) => {
     if (e.pointerType !== "touch") return;
@@ -408,23 +450,23 @@ const Reels = () => {
         return;
       }
       await navigator.clipboard.writeText(url);
-      showToast("link copied");
+      showToast("Link copied");
     } catch {
       /* share sheet dismissed */
     }
   };
 
-  // Keyboard: ↑/↓ (or k/j, PageUp/PageDown) move, l likes, d opens details,
-  // Esc closes the sheet or leaves the feed.
+  // Keyboard: ↑/↓ (or k/j, PageUp/PageDown) move, l likes, c opens comments,
+  // m toggles sound, Esc closes a sheet or leaves the feed.
   useEffect(() => {
     const onKey = (e) => {
       if (e.target.closest?.("input, textarea, select")) return;
       if (e.key === "Escape") {
-        if (sheet != null) setSheet(null);
+        if (sheet) setSheet(null);
         else navigate("/");
         return;
       }
-      if (sheet != null) return;
+      if (sheet) return;
       if (["ArrowDown", "PageDown", "j"].includes(e.key)) {
         e.preventDefault();
         goTo(active + 1);
@@ -432,166 +474,214 @@ const Reels = () => {
         e.preventDefault();
         goTo(active - 1);
       } else if (e.key === "l") {
-        like(reels[active].id);
-      } else if (e.key === "d") {
-        setSheet(active);
+        setLike(reels[active].id);
+      } else if (e.key === "c") {
+        setSheet({ kind: "comments", index: active });
+      } else if (e.key === "m") {
+        toggleMute();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, goTo, like, navigate, sheet]);
+  }, [active, goTo, navigate, sheet, toggleMute]);
 
-  const sheetReel = sheet != null ? reels[sheet] : null;
+  const sheetReel = sheet ? reels[sheet.index] : null;
+  const railProps = (reel, i) => ({
+    reel,
+    liked: !!likes[reel.id],
+    onLike: () => setLike(reel.id),
+    onComments: () => setSheet({ kind: "comments", index: i }),
+    onShare: () => share(reel),
+    onMore: () => setSheet({ kind: "more", index: i }),
+  });
 
   return (
-    <div className={`reels${live ? " reels--live" : ""}`}>
-      <div className="reels-phone">
-        <div className="reels-top">
-          <Link to="/" className="reels-icon-btn" aria-label="Back to the portfolio">
-            <ArrowBackRoundedIcon fontSize={22} />
-          </Link>
-          <div className="reels-tabs" aria-hidden="true">
-            <span className="reels-tab">following</span>
-            <span className="reels-tab reels-tab--on">for you</span>
+    <div className={`ig${live ? " ig--live" : ""}`}>
+      <div className="ig-shell">
+        <div className="ig-card">
+          <div className="ig-top">
+            <Link to="/" className="ig-btn" aria-label="Back to the portfolio">
+              <ArrowBackRoundedIcon fontSize={24} />
+            </Link>
+            <span className="ig-title">Reels</span>
+            <button
+              type="button"
+              className={`ig-btn ig-sound${muted && !soundTouched ? " ig-sound--hint" : ""}`}
+              aria-pressed={!muted}
+              aria-label={muted ? "Turn sound on" : "Turn sound off"}
+              onClick={toggleMute}
+            >
+              {muted ? <VolumeOffRoundedIcon fontSize={22} /> : <VolumeUpRoundedIcon fontSize={22} />}
+            </button>
           </div>
-          <span className="reels-count" aria-live="polite">
-            {active + 1}/{total}
-          </span>
-        </div>
-        <div className="reels-progress" aria-hidden="true">
-          {reels.map((r, i) => (
-            <span key={r.id} className={`reels-progress-seg${i < active ? " is-done" : ""}${i === active ? " is-now" : ""}`} />
-          ))}
-        </div>
 
-        <div className="reels-feed" ref={feedRef} aria-label={`${profile.name}, as reels`}>
-          {reels.map((reel, i) => (
-            <section
-              key={reel.id}
-              id={reel.id}
-              data-index={i}
-              className={`reel reel--${reel.type}${i === active ? " is-active" : ""}`}
-              aria-label={`${i + 1} of ${total}: ${reel.title}`}
-              onDoubleClick={(e) => onDoubleLike(reel, e.clientX, e.clientY)}
-              onPointerUp={onPointerUp(reel)}
-            >
-              {reel.type === "photo" && (
-                <div className="reel-photo-bg" style={{ backgroundImage: `url("${reel.photo.src.replace(/\.webp$/, "-480w.webp")}")` }} />
-              )}
-              <ReelStage reel={reel} active={i === active} reduced={reduced} onWatchAgain={() => goTo(0)} />
-
-              <div className="reel-caption">
-                <div className="reel-caption-handle">
-                  {HANDLE} <span className="reel-caption-section">· {reel.section}</span>
+          <div className="ig-feed" ref={feedRef} aria-label={`${profile.name}, as reels`}>
+            {reels.map((reel, i) => (
+              <section
+                key={reel.id}
+                id={reel.id}
+                data-index={i}
+                data-tone={reel.tone}
+                className={`ig-reel ig-reel--${reel.type}${i === active ? " is-active" : ""}`}
+                aria-label={`${i + 1} of ${total}: ${reel.title}`}
+                onDoubleClick={(e) => onDoubleLike(reel, e.clientX, e.clientY)}
+                onPointerUp={onPointerUp(reel)}
+              >
+                <div className="ig-bg" aria-hidden="true">
+                  {reel.type === "photo" && !reel.portrait && (
+                    <div className="ig-photo-blur" style={{ backgroundImage: `url("${reel.photo.src.replace(/\.webp$/, "-480w.webp")}")` }} />
+                  )}
                 </div>
-                <div className="reel-caption-text">{reel.caption}</div>
-                <div className="reel-caption-tags">{reel.tags.join(" ")}</div>
-                <div className="reel-sound">
-                  <MusicNoteRoundedIcon fontSize={14} />
-                  <span className="reel-sound-track">
-                    <span>original sound — {profile.name.toLowerCase()} · {reel.section} · </span>
-                    <span aria-hidden="true">original sound — {profile.name.toLowerCase()} · {reel.section} · </span>
-                  </span>
-                </div>
-              </div>
+                {reel.type === "photo" && (
+                  <img
+                    className={`ig-photo${reel.portrait ? " ig-photo--cover" : ""}`}
+                    src={reel.photo.src}
+                    srcSet={photoSrcSet(reel.photo)}
+                    sizes="(max-width: 768px) 100vw, 480px"
+                    width={reel.photo.width}
+                    height={reel.photo.height}
+                    alt={reel.photo.title}
+                    loading={i < 3 ? "eager" : "lazy"}
+                    decoding="async"
+                  />
+                )}
+                <Stage reel={reel} active={i === active} reduced={reduced} onWatchAgain={() => goTo(0)} />
 
-              <div className="reel-rail">
-                <a className="reel-avatar" href={links.linkedin} target="_blank" rel="noopener noreferrer" aria-label={`Follow ${profile.name} on LinkedIn`}>
-                  <img src="/icon.svg" alt="" width="44" height="44" />
-                  <span className="reel-avatar-plus" aria-hidden="true">+</span>
-                </a>
-                <button
-                  type="button"
-                  className={`reel-action${likes[reel.id] ? " is-liked" : ""}`}
-                  aria-pressed={!!likes[reel.id]}
-                  aria-label="Like"
-                  onClick={() => like(reel.id)}
-                >
-                  <FavoriteRoundedIcon fontSize={30} />
-                  <span>{likes[reel.id] ? "liked" : "like"}</span>
-                </button>
-                <button type="button" className="reel-action" aria-label="Details" onClick={() => setSheet(i)}>
-                  <ChatBubbleRoundedIcon fontSize={28} />
-                  <span>details</span>
-                </button>
-                <button type="button" className="reel-action" aria-label="Share" onClick={() => share(reel)}>
-                  <ShareRoundedIcon fontSize={28} />
-                  <span>share</span>
-                </button>
-                <span className="reel-disc" aria-hidden="true">
-                  <img src="/icon.svg" alt="" width="26" height="26" />
-                </span>
-              </div>
-            </section>
-          ))}
-        </div>
-
-        {hearts.map((h) => (
-          <span key={h.key} className="reel-heart-burst" style={{ left: h.x, top: h.y }} aria-hidden="true">
-            <FavoriteRoundedIcon fontSize={96} />
-          </span>
-        ))}
-
-        {toast && <div className="reels-toast" role="status">{toast}</div>}
-
-        {sheetReel && (
-          <div className="reels-sheet-backdrop" onClick={() => setSheet(null)}>
-            <div
-              className="reels-sheet"
-              role="dialog"
-              aria-modal="true"
-              aria-label={`${sheetReel.title}: details`}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="reels-sheet-grab" aria-hidden="true" />
-              <div className="reels-sheet-head">
-                <div>
-                  <div className="reels-sheet-kicker">{sheetReel.section}</div>
-                  <div className="reels-sheet-title">{sheetReel.title}</div>
-                </div>
-                <button type="button" className="reels-icon-btn" aria-label="Close details" onClick={() => setSheet(null)} autoFocus>
-                  <CloseRoundedIcon fontSize={22} />
-                </button>
-              </div>
-              <div className="reels-sheet-body">
-                {sheetReel.details?.length ? (
-                  sheetReel.details.map((d, k) => (
-                    <div key={k} className="reels-sheet-item" style={stagger(k)}>
-                      {d}
+                <div className="ig-overlay">
+                  <div className="ig-meta">
+                    <div className="ig-user">
+                      <Avatar size={34} />
+                      <span className="ig-handle">{HANDLE}</span>
+                      <span className="ig-sep" aria-hidden="true">•</span>
+                      <a className="ig-follow" href={links.linkedin} target="_blank" rel="noopener noreferrer">
+                        Follow
+                      </a>
                     </div>
-                  ))
-                ) : sheetReel.certs ? (
-                  sheetReel.certs.map((c, k) => (
-                    <Link key={c.slug} to={`/certificate/${c.slug}`} className="reels-sheet-item reels-sheet-item--link" style={stagger(k)}>
-                      {c.name} · {c.issuer} →
-                    </Link>
-                  ))
+                    <button type="button" className="ig-caption" onClick={() => setSheet({ kind: "comments", index: i })}>
+                      <span className="ig-caption-text">{reel.caption}</span>{" "}
+                      <span className="ig-caption-tags">{reel.tags.join(" ")}</span>
+                      <span className="ig-caption-more"> more</span>
+                    </button>
+                    <div className="ig-audio">
+                      <MusicNoteRoundedIcon fontSize={13} />
+                      <span className="ig-audio-track">
+                        <span>
+                          {HANDLE} · Original audio — {THEMES[reel.music].name} · {THEMES[reel.music].key} · {THEMES[reel.music].bpm} bpm ·{" "}
+                        </span>
+                        <span aria-hidden="true">
+                          {HANDLE} · Original audio — {THEMES[reel.music].name} · {THEMES[reel.music].key} · {THEMES[reel.music].bpm} bpm ·{" "}
+                        </span>
+                      </span>
+                    </div>
+                  </div>
+                  <div className="ig-rail ig-rail--inside">
+                    <Rail {...railProps(reel, i)} />
+                  </div>
+                </div>
+                <div className="ig-progress" aria-hidden="true">
+                  <span />
+                </div>
+              </section>
+            ))}
+          </div>
+
+          {hearts.map((h) => (
+            <span key={h.key} className="ig-heart-burst" style={{ left: h.x, top: h.y }} aria-hidden="true">
+              <FavoriteRoundedIcon fontSize={110} />
+            </span>
+          ))}
+          {toast && <div key={toast.seq} className="ig-toast" role="status">{toast.text}</div>}
+
+          {sheetReel && (
+            <div className="ig-sheet-backdrop" onClick={() => setSheet(null)}>
+              <div
+                className="ig-sheet"
+                role="dialog"
+                aria-modal="true"
+                aria-label={sheet.kind === "comments" ? `Comments on ${sheetReel.title}` : "More options"}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="ig-sheet-grab" aria-hidden="true" />
+                <div className="ig-sheet-head">
+                  <span>{sheet.kind === "comments" ? "Comments" : "More"}</span>
+                  <button type="button" className="ig-btn ig-btn--flat" aria-label="Close" onClick={() => setSheet(null)} autoFocus>
+                    <CloseRoundedIcon fontSize={22} />
+                  </button>
+                </div>
+                {sheet.kind === "comments" ? (
+                  <div className="ig-sheet-body">
+                    <div className="ig-sheet-pinned">
+                      <Avatar size={32} ring={false} />
+                      <span>
+                        <b>{HANDLE}</b> <span className="ig-sheet-title">{sheetReel.title}</span> · {sheetReel.section}
+                      </span>
+                    </div>
+                    {commentsFor(sheetReel).map((c, k) =>
+                      c.to ? (
+                        <Link key={k} to={c.to} className="ig-sheet-comment" style={stagger(k)}>
+                          <Avatar size={32} ring={false} />
+                          <span>
+                            <b>{HANDLE}</b> {c.text} <span className="ig-link">open →</span>
+                          </span>
+                        </Link>
+                      ) : (
+                        <div key={k} className="ig-sheet-comment" style={stagger(k)}>
+                          <Avatar size={32} ring={false} />
+                          <span>
+                            <b>{HANDLE}</b> {c.text}
+                          </span>
+                        </div>
+                      )
+                    )}
+                    {sheetReel.certificateSlug && (
+                      <Link to={`/certificate/${sheetReel.certificateSlug}`} className="ig-sheet-comment" style={stagger(commentsFor(sheetReel).length)}>
+                        <Avatar size={32} ring={false} />
+                        <span>
+                          <b>{HANDLE}</b> the internship certificate is here <span className="ig-link">open →</span>
+                        </span>
+                      </Link>
+                    )}
+                    <div className="ig-sheet-foot">
+                      <a href={askClaudeUrl} target="_blank" rel="noopener noreferrer"><ClaudeIcon fontSize={16} /> Ask Claude about this</a>
+                      <a href={askChatGptUrl} target="_blank" rel="noopener noreferrer"><ChatGPTIcon fontSize={16} /> Ask ChatGPT</a>
+                    </div>
+                  </div>
                 ) : (
-                  <div className="reels-sheet-item">{sheetReel.caption}</div>
+                  <div className="ig-sheet-body ig-sheet-body--menu">
+                    <button type="button" onClick={() => { share(sheetReel); setSheet(null); }}><SendRoundedIcon fontSize={20} /> Share this reel</button>
+                    <Link to="/">Open the full portfolio</Link>
+                    <Link to="/resume">Resume</Link>
+                    <a href={links.linkedin} target="_blank" rel="noopener noreferrer"><LinkedInIcon fontSize={20} /> LinkedIn</a>
+                    <a href={links.github} target="_blank" rel="noopener noreferrer"><GitHubIcon fontSize={20} /> GitHub</a>
+                    <a href={askClaudeUrl} target="_blank" rel="noopener noreferrer"><ClaudeIcon fontSize={20} /> Ask Claude about me</a>
+                    <a href={askChatGptUrl} target="_blank" rel="noopener noreferrer"><ChatGPTIcon fontSize={20} /> Ask ChatGPT about me</a>
+                  </div>
                 )}
-                {sheetReel.certificateSlug && (
-                  <Link to={`/certificate/${sheetReel.certificateSlug}`} className="reels-sheet-item reels-sheet-item--link">
-                    view the internship certificate →
-                  </Link>
-                )}
-                <div className="reels-sheet-tags">{sheetReel.tags.join(" ")}</div>
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
+
+        <div className="ig-rail ig-rail--outside">
+          <Rail {...railProps(current, active)} />
+        </div>
       </div>
 
-      <div className="reels-nav">
-        <button type="button" className="reels-icon-btn" aria-label="Previous reel" onClick={() => goTo(active - 1)} disabled={active === 0}>
+      <div className="ig-arrows">
+        <button type="button" className="ig-btn ig-btn--solid" aria-label="Previous reel" onClick={() => goTo(active - 1)} disabled={active === 0}>
           <KeyboardArrowUpRoundedIcon fontSize={28} />
         </button>
-        <button type="button" className="reels-icon-btn" aria-label="Next reel" onClick={() => goTo(active + 1)} disabled={active === total - 1}>
+        <button type="button" className="ig-btn ig-btn--solid" aria-label="Next reel" onClick={() => goTo(active + 1)} disabled={active === total - 1}>
           <KeyboardArrowDownRoundedIcon fontSize={28} />
         </button>
-        <div className="reels-keys" aria-hidden="true">↑ ↓ scroll · double-click to like · d details · esc exit</div>
       </div>
-      {/* Screen readers: the current reel's title. */}
-      <span className="visually-hidden" aria-live="polite">{current.title}</span>
+      <div className="ig-keys" aria-hidden="true">
+        {active + 1} / {total} · ↑↓ scroll · double-click to like · c comments · m sound · esc exit
+      </div>
+      {/* Screen readers: the current reel's title and its sound. */}
+      <span className="ig-visually-hidden" aria-live="polite">
+        {current.title}. {muted ? "Sound off." : `Playing ${theme.name}.`}
+      </span>
     </div>
   );
 };

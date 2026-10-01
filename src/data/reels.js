@@ -1,6 +1,9 @@
 // The /reels feed: the same portfolio content re-cut as short vertical
 // "reels" (one screen each). Pure and deterministic, so the pre-rendered HTML
 // and the browser's first render are identical. Nothing here is new content.
+//
+// `music` names a generated theme in src/lib/reelAudio.js (or, later, a
+// cleared audio file). `tone` picks one of the gradient backdrops in Reels.css.
 import { portfolio } from "./portfolio.js";
 
 const { profile, about, experience, projects, skills, education, certifications, photography } = portfolio;
@@ -15,7 +18,8 @@ const STOP = new Set(["a", "an", "the", "in", "of", "for", "to", "with", "and", 
 /**
  * The most headline-worthy number in a list of sentences, e.g.
  * "indexing a 1.5M+ SKU product catalog" → { value: 1.5, unit: "M+", label: "SKU product catalog" }.
- * Numbers carrying a magnitude (K/M), a "+" or a "%" win over bare numbers.
+ * Numbers carrying a magnitude (K/M), a "+" or a "%" win over bare numbers,
+ * and "under 2 minutes" / "over 100,000" keep their sense as "<2" / ">100,000".
  */
 export function extractStat(sentences) {
   let best = null;
@@ -26,8 +30,7 @@ export function extractStat(sentences) {
       const value = Number(raw);
       if (!Number.isFinite(value) || value === 0) continue;
       // Skip years and version-like numbers.
-      if (!m[2] && !m[3] && !m[4] && (value >= 1900 && value <= 2100)) continue;
-      // "under 2 minutes" / "over 100,000" read as outcomes: show "<2" / ">100,000".
+      if (!m[2] && !m[3] && !m[4] && value >= 1900 && value <= 2100) continue;
       const before = sentence.slice(0, m.index).trim().split(/\s+/).pop()?.toLowerCase();
       const prefix = m[3] ? "" : before === "under" ? "<" : before === "over" ? ">" : "";
       const score =
@@ -75,9 +78,12 @@ export function buildReels() {
     id: "intro",
     type: "intro",
     section: "hello",
+    music: "anthem",
+    tone: 0,
     title: profile.name,
-    subtitle: `${profile.role} · ${profile.location}`,
-    caption: "this is a portfolio, but make it a feed. swipe up.",
+    subtitle: profile.role,
+    location: profile.location,
+    caption: "a portfolio, but make it a feed. swipe up ↑",
     tags: profile.knowsAbout.slice(0, 4).map(hashtag),
   });
 
@@ -85,6 +91,8 @@ export function buildReels() {
     id: "about",
     type: "about",
     section: "about",
+    music: "lofi",
+    tone: 0,
     title: "about me",
     lines: aboutText,
     chips: about.techStack,
@@ -92,16 +100,17 @@ export function buildReels() {
     tags: about.techStack.slice(0, 3).map(hashtag),
   });
 
-  experience.forEach((job) => {
+  experience.forEach((job, i) => {
     core.push({
       id: `job-${slugify(job.company)}`,
       type: "job",
       section: "experience",
-      title: job.role,
-      subtitle: `@ ${job.company}`,
+      music: "pulse",
+      tone: i + 1,
+      title: job.company,
+      subtitle: job.role,
       meta: `${job.start} — ${job.end} · ${job.location}`,
       link: job.companyUrl,
-      comments: job.bullets,
       stat: extractStat(job.bullets),
       details: job.bullets,
       caption: `pov: you're shipping at ${job.company}`,
@@ -110,11 +119,13 @@ export function buildReels() {
     });
   });
 
-  projects.forEach((p) => {
+  projects.forEach((p, i) => {
     core.push({
       id: `project-${p.slug}`,
       type: "project",
       section: "projects",
+      music: "arp",
+      tone: (i % 5) + 1,
       title: p.title,
       subtitle: `built at ${p.company}`,
       summary: p.summary,
@@ -130,8 +141,11 @@ export function buildReels() {
     id: "skills",
     type: "skills",
     section: "skills",
+    music: "glitch",
+    tone: 0,
     title: "the stack",
     groups: skills.map((g) => ({ group: g.group, items: g.items.slice(0, 8) })),
+    details: skills.map((g) => `${g.group}: ${g.items.join(", ")}`),
     caption: "every tool i reach for, in one very full screen",
     tags: ["#stackcheck", "#genai", "#mlops"],
   });
@@ -140,6 +154,8 @@ export function buildReels() {
     id: "certifications",
     type: "certs",
     section: "certifications",
+    music: "win",
+    tone: 0,
     title: "receipts",
     certs: certifications.map((c) => ({ slug: c.slug, name: c.name, issuer: c.issuer })),
     caption: "certified. officially. with pdfs.",
@@ -150,8 +166,11 @@ export function buildReels() {
     id: "education",
     type: "education",
     section: "education",
+    music: "lofi",
+    tone: 0,
     title: "school arc",
     schools: education,
+    details: education.map((s) => `${s.institution} — ${s.qualification} (${s.start}–${s.end}, ${s.detail})`),
     caption: "where the curiosity got its paperwork",
     tags: ["#bmsce", "#engineering"],
   });
@@ -160,6 +179,8 @@ export function buildReels() {
     id: "outro",
     type: "outro",
     section: "the end",
+    music: "anthem",
+    tone: 0,
     title: "you reached the end",
     subtitle: "of the internet (the harsh bafna part)",
     caption: "say hi, or swipe back up for a rewatch",
@@ -171,12 +192,22 @@ export function buildReels() {
     id: `photo-${i + 1}`,
     type: "photo",
     section: "photography",
+    music: "ambient",
+    tone: 0,
     title: ph.title,
     photo: ph,
+    portrait: ph.height >= ph.width,
     caption: `${ph.title} — shot by ${profile.name.split(" ")[0].toLowerCase()}`,
     tags: ["#photography", "#" + ph.title.replace(/\s+/g, "")],
   }));
-  const slots = ["about", `job-${slugify(experience[experience.length - 1].company)}`, `project-${projects[1]?.slug}`, `project-${projects[3]?.slug}`, "skills", "certifications"];
+  const slots = [
+    "about",
+    `job-${slugify(experience[experience.length - 1].company)}`,
+    `project-${projects[1]?.slug}`,
+    `project-${projects[3]?.slug}`,
+    "skills",
+    "certifications",
+  ];
   const feed = [];
   for (const reel of core) {
     feed.push(reel);

@@ -33,6 +33,21 @@
          Load such a page with instant scrolling, and hand smooth scrolling
          back (for nav links) on the visitor's first input. -->
     <script>
+      // Phones open the /reels feed first (once per tab session; the feed's
+      // back arrow returns to this page and never bounces). Crawlers, link
+      // previews, automation and anyone arriving with a hash, a query or a
+      // non-touch device get the normal page.
+      (function () {
+        try {
+          if (location.pathname.replace(/\/+$/, "") !== "") return;
+          if (location.search || location.hash) return;
+          if (sessionStorage.getItem("reels:seen")) return;
+          if (navigator.webdriver) return;
+          if (/bot|crawl|spider|slurp|lighthouse|headless|preview|facebookexternalhit|whatsapp|telegram|twitterbot|linkedinbot|google|bing|yandex|baidu|duckduck/i.test(navigator.userAgent)) return;
+          if (!matchMedia("(max-width: 768px) and (pointer: coarse)").matches) return;
+          location.replace("/reels");
+        } catch (e) {}
+      })();
       (function () {
         try {
           var root = document.documentElement;

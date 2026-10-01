@@ -161,9 +161,9 @@ textarea:focus-visible,
     max-width: 100%;
   }
 }
-/* Reels pill — fixed under the navbar, top-left, where the game toggle used
-   to be. Same lifted surface as the Human/Agent/Game pill (ViewModeToggle.css)
-   so the two fixed controls read as one family. */
+/* Reels pill — fixed under the navbar, top-left. Same lifted surface as the
+   Human/Agent pill (ViewModeToggle.css) so the two fixed controls read as one
+   family. */
 .reels-pill {
   position: fixed;
   top: 74px;

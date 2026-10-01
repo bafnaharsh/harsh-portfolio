@@ -174,7 +174,6 @@ const NavBar = ({ sectionLinks = true, brandHref = "/" }) => {
                 <NavLink href="/#projects" onClick={onInternalLinkClick} onSelect={close}>Projects</NavLink>
                 <NavLink href="/#education" onClick={onInternalLinkClick} onSelect={close}>Education</NavLink>
                 <NavLink href="/#photography" onClick={onInternalLinkClick} onSelect={close}>Photography</NavLink>
-                <NavLink href="/reels" onClick={onInternalLinkClick} onSelect={close}>Reels</NavLink>
               </>
             )}
           </div>

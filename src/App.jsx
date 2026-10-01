@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState } from "react";
+import React, { Suspense, lazy, useEffect } from "react";
 import Intro from "./components/Intro";
 import Experience from "./components/Experience";
 import About from "./components/About";
@@ -7,7 +7,6 @@ import Education from "./components/Education";
 import Photography from "./components/Photography";
 import Credits from "./components/Credits";
 import NavBar from "./components/NavBar";
-import RobotGame from "./components/RobotGame";
 import ErrorBoundary from "./components/ErrorBoundary";
 import ScrollProgress from "./components/ScrollProgress";
 import BackToTop from "./components/BackToTop";
@@ -21,20 +20,20 @@ import "./App.css";
 import "./styles/Global.css";
 
 // Route-level pages are code-split so they never weigh down the initial
-// homepage bundle. RobotGame stays statically imported and always mounted so
+// homepage bundle.
 // it can reliably manage its own show/hide via the `active` prop.
 const PhotographyGallery = lazy(() => import("./components/PhotographyGallery"));
 const CertificateViewer = lazy(() => import("./components/CertificateViewer"));
 const ResumeViewer = lazy(() => import("./components/ResumeViewer"));
 const NotFound = lazy(() => import("./components/NotFound"));
 // The /reels feed is full-screen with its own controls, so it is not a
-// "known route": no navbar, game, scroll progress or view toggle there.
+// "known route": no navbar, scroll progress or view toggle there.
 const Reels = lazy(() => import("./components/Reels"));
 // Agent (markdown) view — only loaded when ?view=agent is present.
 const AgentView = lazy(() => import("./components/AgentView"));
 
 // Route paths that actually render content (as opposed to falling through to
-// the catch-all 404). Used to decide whether the navbar/game chrome, which
+// the catch-all 404). Used to decide whether the navbar chrome, which
 // only makes sense on real pages, should render at all. A trailing slash is
 // ignored, as react-router and the pre-rendered page lookup ignore it, so
 // /photography/ hydrates the same markup as /photography.
@@ -62,18 +61,12 @@ const scrolledBeforeHydration = () => {
 
 function App() {
   const { pathname, hash } = useLocation();
-  const [gameActive, setGameActive] = useState(false);
   // Fixed controls step back while the visitor reads down the page.
   const dim = useScrollDim();
   const knownRoute = isKnownRoute(pathname);
   const { view, setView, isAgent } = useViewMode();
-  // Game mode is a human-view feature; switching to the agent view turns it
-  // off, and coming back never resumes it.
-  const showGame = knownRoute && !isAgent;
-  const changeView = (next) => {
-    if (next === "agent") setGameActive(false);
-    setView(next);
-  };
+  // The Reels pill is a human-view feature (the agent view is one document).
+  const showReelsPill = knownRoute && !isAgent;
 
   const ContentRoot = isAgent && knownRoute ? "div" : "main";
 
@@ -142,13 +135,12 @@ function App() {
         <NavBar sectionLinks={!isAgent} brandHref={isAgent ? "/?view=agent" : "/"} />
       )}
       {/* Reels: the same portfolio as a swipeable feed. Human view only. */}
-      {showGame && (
-        <Link to="/reels" className={`reels-pill${dim && !gameActive ? " reels-pill--dim" : ""}`}>
+      {showReelsPill && (
+        <Link to="/reels" className={`reels-pill${dim ? " reels-pill--dim" : ""}`}>
           <span className="reels-pill-dot" aria-hidden="true" />
-          Reels
+          Doomscroll the portfolio
         </Link>
       )}
-      {knownRoute && <RobotGame active={gameActive && showGame} />}
       {/* AgentView renders its own <main>, so only the human view gets one here. */}
       <ContentRoot id="content" tabIndex={-1}>
         <ErrorBoundary>
@@ -184,7 +176,7 @@ function App() {
       </ContentRoot>
       {knownRoute && <BackToTop />}
       {knownRoute && (
-        <ViewModeToggle view={view} onChange={changeView} gameActive={gameActive} onGameChange={setGameActive} dim={dim} />
+        <ViewModeToggle view={view} onChange={setView} dim={dim} />
       )}
     </div>
   );

@@ -28,8 +28,7 @@
 /* render-blocking) for its navbar and its "reboot" element defaults.   */
 /* The navbar is now hand-written (NavBar.css); these are the reboot    */
 /* defaults the layout was built on, with Bootstrap's variables         */
-/* resolved, so every heading/paragraph/list (and every game-mode       */
-/* platform measured from them) keeps its exact box.                    */
+/* resolved, so every heading/paragraph/list keeps its exact box.        */
 /* ------------------------------------------------------------------ */
 @media (prefers-reduced-motion: no-preference) {
   /* Nav links rely on native smooth hash scrolling; utils/instantScroll.js

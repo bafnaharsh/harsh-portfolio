@@ -1,4 +1,4 @@
-// Local regression check: every route on hard refresh + the game-mode checklist.
+// Local regression check: every route on hard refresh + the pill/reels checklist.
 //
 //   node scripts/verify.mjs [baseUrl]      (default http://localhost:8888)
 //   CHROMIUM_PATH=/path/to/chrome node scripts/verify.mjs [baseUrl]
@@ -85,80 +85,34 @@ for (const [route, ok] of ROUTES) {
   await ctx.close();
 }
 
-// ---------- Game mode checklist (desktop only; hidden <= 800px) ----------
+// ---------- Human/Agent pill + Reels checklist ----------
 {
   const { ctx, page, errors } = await open(1280, 800);
   await page.goto(BASE + "/", { waitUntil: "networkidle" });
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(800);
   const q = (sel) => page.locator(sel).count();
 
-  check("G1 toggle present, game off", (await q(".game-toggle-btn")) === 1 && (await q("canvas.robot-game-canvas")) === 0 && (await q(".cell-counter")) === 0 && (await q(".game-info-btn")) === 0);
-  check("G1 toggle title", (await page.getAttribute(".game-toggle-btn", "title")) === "Enable game mode");
+  const links = await page.$$eval(".navbar-nav.me-auto .nav-link", (as) => as.map((a) => a.textContent.trim()));
+  check("Navbar has no Home or Reels link", !links.includes("Home") && !links.includes("Reels"), links.join(","));
+  check("Reels pill reads 'Doomscroll the portfolio'", (await page.textContent(".reels-pill").catch(() => ""))?.trim() === "Doomscroll the portfolio");
+  check("No game mode left", (await q(".robot-game-canvas, .cell-counter")) === 0 && (await page.getByText(/game mode/i).count()) === 0);
+  check("Pill has Human and Agent only", (await q(".view-toggle-option")) === 2);
 
-  await page.evaluate(() => window.scrollTo(0, 600));
-  await page.waitForTimeout(200);
-  await page.click(".game-toggle-btn");
-  await page.waitForTimeout(500);
-  const cls = await page.getAttribute(".game-toggle-btn", "class");
-  const cv = await page.evaluate(() => { const c = document.querySelector("canvas.robot-game-canvas"); return c ? { w: c.width, h: c.height, pe: getComputedStyle(c).pointerEvents } : null; });
-  check("G2 toggle turns on", cls.includes("game-toggle-btn--on") && (await page.getAttribute(".game-toggle-btn", "title")) === "Disable game mode");
-  check("G2 scrolls to top", (await page.evaluate(() => window.scrollY)) === 0);
-  check("G2 canvas full viewport, pointer-events none", !!cv && cv.w === 1280 && cv.h === 800 && cv.pe === "none", JSON.stringify(cv));
-  check("G2 counter reads 0 / 5", (await page.textContent(".cell-counter-text").catch(() => "")) === "0 / 5");
-  check("G2 info button appears", (await q(".game-info-btn")) === 1);
-
-  await page.hover(".game-info-btn");
-  await page.waitForTimeout(300);
-  const infoText = await page.textContent(".robot-game-info").catch(() => "");
-  check("G4 info panel on hover", infoText.includes("how to play") && infoText.includes("collect your scattered brain cells"));
-  await page.mouse.move(700, 600);
-  await page.waitForTimeout(300);
-  check("G4 info panel hides on unhover", (await q(".robot-game-info")) === 0);
-
-  await page.waitForTimeout(2500); // spawn bounces
-  check("G3 no status overlay while playing", (await q(".robot-game-status")) === 0);
-  await page.keyboard.down("ArrowRight"); await page.waitForTimeout(800); await page.keyboard.up("ArrowRight");
-  await page.keyboard.press("Space"); await page.waitForTimeout(500);
-  check("G5 Space does not scroll page", (await page.evaluate(() => window.scrollY)) === 0);
-  check("G5 counter unchanged after moving", (await page.textContent(".cell-counter-text").catch(() => "")) === "0 / 5");
-
-  await page.click("a.explore-link");
+  await page.click(".reels-pill");
   await page.waitForTimeout(1200);
-  check("G9 game persists across client-side navigation", page.url().endsWith("/photography") && (await q("canvas.robot-game-canvas")) === 1 && (await page.getAttribute(".game-toggle-btn", "class")).includes("--on"));
-  check("G15 underlying links clickable while game on", page.url().endsWith("/photography"));
-  await page.goBack(); await page.waitForTimeout(1200);
-  check("G9 canvas still present after Back", (await q("canvas.robot-game-canvas")) === 1);
+  check("Reels pill opens /reels", page.url().endsWith("/reels") && (await q(".ig-reel")) > 10);
+  check("Reels back button says Portfolio", (await page.textContent(".ig-back").catch(() => ""))?.includes("Portfolio"));
+  await page.click(".ig-back");
+  await page.waitForTimeout(800);
+  check("Back button returns to the portfolio", new URL(page.url()).pathname === "/" && (await q(".navbar")) === 1);
 
-  await page.click(".game-toggle-btn");
-  await page.waitForTimeout(500);
-  check("G10 toggle off removes all game UI", !(await page.getAttribute(".game-toggle-btn", "class")).includes("--on") && (await q("canvas.robot-game-canvas")) === 0 && (await q(".cell-counter")) === 0 && (await q(".game-info-btn")) === 0 && (await q(".robot-game-status")) === 0);
-  check("G10 body has no leftover inline style", (await page.evaluate(() => document.body.getAttribute("style"))) === null);
-  await page.evaluate(() => window.scrollTo(0, 900)); await page.waitForTimeout(200);
-  check("G10 page scrolls normally after exit", (await page.evaluate(() => window.scrollY)) > 500);
-
-  await page.click(".game-toggle-btn"); await page.waitForTimeout(500);
-  check("G11 re-entry resets counter", (await page.textContent(".cell-counter-text").catch(() => "")) === "0 / 5");
-  await page.reload({ waitUntil: "networkidle" }); await page.waitForTimeout(1000);
-  check("G12 reload → game off", (await q("canvas.robot-game-canvas")) === 0 && !(await page.getAttribute(".game-toggle-btn", "class")).includes("--on"));
-
-  // pill/game interplay: Game is the third segment of the view-mode pill, so
-  // the pill stays visible while the game runs (it is the way out) and
-  // Escape also exits.
-  if ((await q("[data-view-toggle]")) === 1) {
-    await page.click(".game-toggle-btn"); await page.waitForTimeout(400);
-    check("Pill stays visible while game active", (await page.locator("[data-view-toggle]").isVisible()) === true);
-    check("Pill marks game as the active mode", (await page.getAttribute("[data-view-toggle]", "data-mode")) === "game");
-    await page.keyboard.press("Escape"); await page.waitForTimeout(300);
-    check("Escape exits game mode", (await q("canvas.robot-game-canvas")) === 0 && (await page.getAttribute("[data-view-toggle]", "data-mode")) === "human");
-  }
-
-  check("G14 zero console errors during game", errors.length === 0, errors.join(" ; ").slice(0, 300));
+  check("Zero console errors", errors.length === 0, errors.join(" ; ").slice(0, 300));
   await ctx.close();
 
+  // Phones: the pill is Human/Agent, and the reels start unmuted.
   const { ctx: c2, page: p2 } = await open(390, 844);
-  await p2.goto(BASE + "/", { waitUntil: "networkidle" }); await p2.waitForTimeout(600);
-  const phone = await p2.evaluate(() => { const b = document.querySelector(".game-toggle-btn"); return b ? getComputedStyle(b).display : "missing"; });
-  check("G13 game toggle hidden at phone width", phone === "none", phone);
+  await p2.goto(BASE + "/reels", { waitUntil: "networkidle" }); await p2.waitForTimeout(800);
+  check("Reels start unmuted (sound button offers to turn it off)", (await p2.getAttribute(".ig-sound", "aria-label")) === "Turn sound off");
   await c2.close();
 }
 

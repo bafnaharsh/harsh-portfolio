@@ -96,9 +96,61 @@
 .ig-btn--solid:disabled { opacity: 0.3; transform: none; cursor: default; }
 .ig-btn--flat { width: 36px; height: 36px; filter: none; }
 
-/* Before sound has been touched the speaker breathes, like the app's cue. */
-.ig--live .ig-sound--hint { animation: ig-breathe 1.8s ease-in-out infinite; }
-@keyframes ig-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+/* "Portfolio" back pill, top-left, like the app's back affordance. */
+.ig .ig-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 14px 0 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.38);
+  backdrop-filter: blur(10px);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.2s ease, transform 0.2s var(--spring);
+}
+.ig .ig-back:hover { background: rgba(0, 0, 0, 0.55); transform: scale(1.03); }
+.ig .ig-back:active { transform: scale(0.96); }
+
+.ig-top-right { display: flex; align-items: center; gap: 4px; }
+/* Until the browser lets sound start, say what will start it. */
+.ig-sound-hint {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
+  animation: ig-hint 1.8s ease-in-out infinite;
+}
+@keyframes ig-hint { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+/* The big speaker that flashes in the middle after a tap. */
+.ig-flash {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 8;
+  width: 84px;
+  height: 84px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: ig-flash 0.9s var(--ease) forwards;
+}
+@keyframes ig-flash {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+  20% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.1); }
+}
 
 /* --- the feed -------------------------------------------------------------- */
 
@@ -280,7 +332,7 @@
 .ig-comment { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.35; }
 .ig-comment b { font-weight: 600; margin-right: 2px; }
 
-/* Avatar: the game-mode blob, with Instagram's story ring. */
+/* Avatar: the pixel blob, with Instagram's story ring. */
 .ig-avatar {
   flex: 0 0 auto;
   display: inline-grid;
@@ -720,7 +772,7 @@
   .ig--live .ig-reel.is-active .ig-stage .ig-avatar--ring::before,
   .ig--live .ig-reel--photo.is-active .ig-photo,
   .ig--live .ig-reel.is-active .ig-progress span,
-  .ig--live .ig-sound--hint,
+    .ig-sound-hint,
   .ig-heart-burst,
   .ig-sheet,
   .ig-sheet-comment { animation: none !important; }

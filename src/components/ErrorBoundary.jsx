@@ -2,7 +2,7 @@ import React from "react";
 import "../styles/ErrorBoundary.css";
 
 // Catches render/runtime errors in the subtree so a single thrown error (e.g.
-// in the RobotGame canvas loop) shows a graceful fallback instead of a blank
+// in a lazily loaded page) shows a graceful fallback instead of a blank
 // white screen. Class component because error boundaries have no hooks API.
 class ErrorBoundary extends React.Component {
   constructor(props) {

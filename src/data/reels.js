@@ -200,12 +200,22 @@ export function buildReels() {
     tags: ["#hireme", "#letsbuild"],
   });
 
-  // Photos are interleaved through the feed, like a real For You page.
+  // Photos are interleaved through the feed, like a real For You page. Each
+  // gets a different scene: a music box, a sunset beat, a dream, a nocturne,
+  // a score and an ambient pad, with seeds chosen so no two share a key.
+  const PHOTO_MUSIC = [
+    { style: "musicbox", seed: 101, name: "music box" },
+    { style: "sunset", seed: 102, name: "golden hour" },
+    { style: "dream", seed: 103, name: "daydream" },
+    { style: "nocturne", seed: 104, name: "nocturne" },
+    { style: "cinematic", seed: 105, name: "opening credits" },
+    { style: "ambient", seed: 107, name: "slow light" },
+  ];
   const photos = photography.photos.map((ph, i) => ({
     id: `photo-${i + 1}`,
     type: "photo",
     section: "photography",
-    music: { style: "ambient", seed: 100 + i, name: `${ph.title} (ambient)` },
+    music: PHOTO_MUSIC[i] || { style: "ambient", seed: 120 + i, name: `${ph.title} (ambient)` },
     tone: 0,
     title: ph.title,
     photo: ph,

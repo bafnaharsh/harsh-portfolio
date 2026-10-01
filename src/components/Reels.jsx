@@ -320,20 +320,26 @@ function Rail({ reel, liked, onLike, onComments, onShare, onMore }) {
 const Reels = () => {
   const navigate = useNavigate();
   const feedRef = useRef(null);
-  const lastTapRef = useRef({ t: 0, x: 0, y: 0 });
+  // Tap bookkeeping: a single tap mutes/unmutes (after a short wait, in case it
+  // is the first half of a double-tap), a double-tap likes.
+  const tapRef = useRef({ t: 0, timer: 0, down: null });
+  // When the last gesture unlocked sound; that same tap must not also mute it.
+  const unlockedAt = useRef(0);
   const heartId = useRef(0);
   const [active, setActive] = useState(0);
   const [hearts, setHearts] = useState([]);
   const [sheet, setSheet] = useState(null); // { kind: "comments" | "more", index }
   const [toast, setToast] = useState(null); // { text, seq }
-  const [soundTouched, setSoundTouched] = useState(false);
+  const [flash, setFlash] = useState(null); // { kind: "on" | "muted", seq }
 
   // Animations only switch on after hydration, so the pre-rendered HTML (and
   // a visitor without JavaScript) shows every reel's content statically.
   const live = useHydrated();
   const reduced = useSyncExternalStore(subscribeReduce, getReduce, getReduceServer);
   const likes = useSyncExternalStore(subscribeLikes, readLikes, () => NO_LIKES);
-  const muted = useSyncExternalStore(audio.subscribe, audio.isMuted, audio.isMutedServer);
+  // "on" | "muted" | "blocked" (wanted, but the browser has not allowed sound yet)
+  const sound = useSyncExternalStore(audio.subscribe, audio.soundState, audio.soundStateServer);
+  const muted = sound === "muted";
 
   const total = reels.length;
   const current = reels[active];
@@ -352,11 +358,22 @@ const Reels = () => {
     root.style.overflow = "hidden";
     const onVisibility = () => (document.hidden ? audio.suspend() : audio.resume());
     document.addEventListener("visibilitychange", onVisibility);
+    // Sound is on by default, but browsers only allow it after a gesture: the
+    // first tap, click or key press anywhere starts the music.
+    const unlockEvents = ["pointerup", "touchend", "keydown", "click"];
+    const onGesture = () => {
+      if (audio.soundState() !== "blocked") return;
+      unlockedAt.current = performance.now();
+      audio.unlock();
+    };
+    unlockEvents.forEach((t) => window.addEventListener(t, onGesture, { capture: true, passive: true }));
+    const tap = tapRef.current;
     return () => {
       root.style.overflow = prevOverflow;
       document.removeEventListener("visibilitychange", onVisibility);
-      audio.setMuted(true);
-      audio.stop();
+      unlockEvents.forEach((t) => window.removeEventListener(t, onGesture, { capture: true }));
+      clearTimeout(tap.timer);
+      audio.reset();
     };
   }, []);
 
@@ -413,9 +430,22 @@ const Reels = () => {
     return () => clearTimeout(timer);
   }, [toast]);
 
+  // The big speaker that flashes in the middle after a tap, like Instagram.
+  useEffect(() => {
+    if (!flash) return undefined;
+    const timer = setTimeout(() => setFlash(null), 900);
+    return () => clearTimeout(timer);
+  }, [flash]);
+
   const toggleMute = useCallback(() => {
-    setSoundTouched(true);
-    audio.setMuted(!audio.isMuted());
+    // The gesture that just unlocked sound is not also a request to mute it.
+    if (performance.now() - unlockedAt.current < 700) {
+      setFlash((p) => ({ kind: "on", seq: (p?.seq ?? 0) + 1 }));
+      return;
+    }
+    const nextMuted = audio.soundState() !== "muted";
+    audio.setMuted(nextMuted);
+    setFlash((p) => ({ kind: nextMuted ? "muted" : "on", seq: (p?.seq ?? 0) + 1 }));
   }, []);
 
   const burst = (x, y) => {
@@ -430,16 +460,29 @@ const Reels = () => {
     if (box) burst(clientX - box.left, clientY - box.top);
     setLike(reel.id, true);
   };
-  const onPointerUp = (reel) => (e) => {
-    if (e.pointerType !== "touch") return;
+  const onReelPointerDown = (e) => {
+    tapRef.current.down = { x: e.clientX, y: e.clientY };
+  };
+  const onReelPointerUp = (reel) => (e) => {
+    if (e.target.closest("a, button")) return; // the caption, rail and links keep their own taps
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const tap = tapRef.current;
+    const down = tap.down;
+    tap.down = null;
+    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) return; // a drag, not a tap
     const now = performance.now();
-    const last = lastTapRef.current;
-    if (now - last.t < 320 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 40) {
+    if (tap.timer && now - tap.t < 300) {
+      clearTimeout(tap.timer);
+      tap.timer = 0;
       onDoubleLike(reel, e.clientX, e.clientY);
-      lastTapRef.current = { t: 0, x: 0, y: 0 };
-    } else {
-      lastTapRef.current = { t: now, x: e.clientX, y: e.clientY };
+      return;
     }
+    tap.t = now;
+    clearTimeout(tap.timer);
+    tap.timer = setTimeout(() => {
+      tap.timer = 0;
+      toggleMute();
+    }, 280);
   };
 
   const share = async (reel) => {
@@ -477,7 +520,7 @@ const Reels = () => {
         setLike(reels[active].id);
       } else if (e.key === "c") {
         setSheet({ kind: "comments", index: active });
-      } else if (e.key === "m") {
+      } else if (e.key === "m" || e.key === "M") {
         toggleMute();
       }
     };
@@ -500,19 +543,22 @@ const Reels = () => {
       <div className="ig-shell">
         <div className="ig-card">
           <div className="ig-top">
-            <Link to="/" className="ig-btn" aria-label="Back to the portfolio">
-              <ArrowBackRoundedIcon fontSize={24} />
+            <Link to="/" className="ig-back" aria-label="Back to the portfolio">
+              <ArrowBackRoundedIcon fontSize={22} />
+              <span>Portfolio</span>
             </Link>
-            <span className="ig-title">Reels</span>
-            <button
-              type="button"
-              className={`ig-btn ig-sound${muted && !soundTouched ? " ig-sound--hint" : ""}`}
-              aria-pressed={!muted}
-              aria-label={muted ? "Turn sound on" : "Turn sound off"}
-              onClick={toggleMute}
-            >
-              {muted ? <VolumeOffRoundedIcon fontSize={22} /> : <VolumeUpRoundedIcon fontSize={22} />}
-            </button>
+            <div className="ig-top-right">
+              {live && sound === "blocked" && <span className="ig-sound-hint" aria-hidden="true">tap for sound</span>}
+              <button
+                type="button"
+                className="ig-btn ig-sound"
+                aria-pressed={!muted}
+                aria-label={muted ? "Turn sound on" : "Turn sound off"}
+                onClick={toggleMute}
+              >
+                {muted ? <VolumeOffRoundedIcon fontSize={22} /> : <VolumeUpRoundedIcon fontSize={22} />}
+              </button>
+            </div>
           </div>
 
           <div className="ig-feed" ref={feedRef} aria-label={`${profile.name}, as reels`}>
@@ -524,8 +570,8 @@ const Reels = () => {
                 data-tone={reel.tone}
                 className={`ig-reel ig-reel--${reel.type}${i === active ? " is-active" : ""}`}
                 aria-label={`${i + 1} of ${total}: ${reel.title}`}
-                onDoubleClick={(e) => onDoubleLike(reel, e.clientX, e.clientY)}
-                onPointerUp={onPointerUp(reel)}
+                onPointerDown={onReelPointerDown}
+                onPointerUp={onReelPointerUp(reel)}
               >
                 <div className="ig-bg" aria-hidden="true">
                   {reel.type === "photo" && !reel.portrait && (
@@ -592,6 +638,11 @@ const Reels = () => {
               <FavoriteRoundedIcon fontSize={110} />
             </span>
           ))}
+          {flash && (
+            <span key={flash.seq} className="ig-flash" aria-hidden="true">
+              {flash.kind === "muted" ? <VolumeOffRoundedIcon fontSize={44} /> : <VolumeUpRoundedIcon fontSize={44} />}
+            </span>
+          )}
           {toast && <div key={toast.seq} className="ig-toast" role="status">{toast.text}</div>}
 
           {sheetReel && (
@@ -678,11 +729,11 @@ const Reels = () => {
         </button>
       </div>
       <div className="ig-keys" aria-hidden="true">
-        {active + 1} / {total} · ↑↓ scroll · double-click to like · c comments · m sound · esc exit
+        {active + 1} / {total} · ↑↓ scroll · click to mute · double-click to like · c comments · esc exit
       </div>
       {/* Screen readers: the current reel's title and its sound. */}
       <span className="ig-visually-hidden" aria-live="polite">
-        {current.title}. {muted ? "Sound off." : `Playing ${theme.name}.`}
+        {current.title}. {muted ? "Sound off." : sound === "blocked" ? "Sound on, starts after your first tap." : `Playing ${theme.name}.`}
       </span>
     </div>
   );

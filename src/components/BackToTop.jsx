@@ -149,7 +149,7 @@ const BackToTop = () => {
 
     const step = (now) => {
       // Something other than this animation moved the page since the last frame
-      // — game mode's scrollTo(0, 0), a scrollbar drag, an anchor jump. Hand
+      // — a route change's scrollTo(0, 0), a scrollbar drag, an anchor jump. Hand
       // control straight back rather than dragging the viewport back onto our
       // curve, which would otherwise keep scrolling underneath the new owner.
       if (expected >= 0 && Math.abs(window.scrollY - expected) > 2) {

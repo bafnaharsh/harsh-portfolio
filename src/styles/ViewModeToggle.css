@@ -1,13 +1,13 @@
-/* Human / Agent / Game pill — fixed, bottom-centre, above safe-area inset.
+/* Human / Agent pill — fixed, bottom-centre, above safe-area inset.
    Purple identity (#bf9fd4); the Reels pill at top-left shares the surface. */
 .view-toggle {
-  --segments: 3;
+  --segments: 2;
   --index: 0;
   /* Clearance the scroll-ends of every route reserve for this pill:
      pill height (34px) + bottom offset (16px) + breathing room = 96px.
      Mirrored in Credits.css / Certificates.css / ArtGallery.css.
      Height matches the Reels pill (32px) so the two read as a pair. */
-  --view-toggle-purple: #bf9fd4; /* dot, border, glow — the game's purple */
+  --view-toggle-purple: #bf9fd4; /* dot, border, glow */
   --view-toggle-purple-text: #d8c3ec; /* lighter tint so the label clears 4.5:1 */
   position: fixed;
   left: 50%;
@@ -26,13 +26,7 @@
 .view-toggle--dim:hover,
 .view-toggle--dim:focus-within { opacity: 1; }
 
-.view-toggle-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.view-toggle[data-mode="agent"] { --index: 1; }
-.view-toggle[data-mode="game"] { --index: 2; }
+.view-toggle[data-view="agent"] { --index: 1; }
 
 .view-toggle-group {
   position: relative;
@@ -75,7 +69,7 @@
   justify-content: center;
   gap: 7px;
   min-width: 88px;
-  min-height: 26px; /* + 3px group padding + 1px border = 34px, like the game toggle */
+  min-height: 26px; /* + 3px group padding + 1px border = 34px, like the Reels pill */
   padding: 4px 14px;
   border: 0;
   border-radius: 999px;
@@ -111,7 +105,7 @@
   outline-offset: 3px;
 }
 
-/* Status dot — same idea as .game-toggle-dot, purple instead of green */
+/* Status dot */
 .view-toggle-dot {
   width: 7px;
   height: 7px;
@@ -152,19 +146,6 @@
   clip: rect(0 0 0 0);
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-/* The game needs a keyboard and a wide page; phones get the two-way pill. */
-@media (max-width: 800px) {
-  .view-toggle { --segments: 2; }
-  .view-toggle .game-toggle-btn { display: none; }
-}
-
-/* How-to-play panel: anchored above the pill (styles in RobotGame.css). */
-.view-toggle .robot-game-info {
-  bottom: calc(100% + 10px);
-  left: 50%;
-  transform: translateX(-50%);
 }
 
 @media (max-width: 480px) {

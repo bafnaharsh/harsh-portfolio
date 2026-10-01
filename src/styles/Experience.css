@@ -13,8 +13,7 @@
 
 /* The company of the panel currently on screen. The accent is painted as a
    background gradient rather than a pseudo-element or a border so it adds no
-   box of its own: the span's border box (which game mode uses as a platform,
-   and which layout-snapshot measures) is byte-for-byte what it was before.
+   box of its own: the span's border box is byte-for-byte what it was before.
    TabPanel only mounts the active panel, so this span is freshly created on
    every tab change and the keyframe replays each time the panel changes. */
 .joblist-job-company {
@@ -92,8 +91,7 @@
 
 /* ─── Experience tablist ─────────────────────────────────────────────────────
    A plain role=tablist (JobList.jsx) drawn with the same boxes the MUI Tabs it
-   replaced had, so the panel text (and the game-mode platforms measured from
-   it) sits exactly where it did. `[data-layout]` comes from JobList.jsx and
+   replaced had, so the panel text sits exactly where it did. `[data-layout]` comes from JobList.jsx and
    tracks its 900px breakpoint, so the CSS can never disagree with the JS
    orientation: a vertical rail on the left on desktop, a horizontal,
    scrollable row above the panel on mobile. */

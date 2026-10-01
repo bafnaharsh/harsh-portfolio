@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { EmailRoundedIcon, LinkedInIcon, GitHubIcon } from "./Icons";
+import { EmailRoundedIcon, LinkedInIcon, GitHubIcon, ClaudeIcon, ChatGPTIcon } from "./Icons";
 import HoverPreview from "./HoverPreview";
 import "../styles/NavBar.css";
-import { portfolio } from "../data/portfolio";
+import { portfolio, SITE_URL } from "../data/portfolio";
 import { scrollToInstantly } from "../utils/instantScroll";
 
 const { profile, links } = portfolio;
@@ -13,6 +13,17 @@ const emailAddress = links.email.replace(/^mailto:/i, "");
 const prettyUrl = (url) => url.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
 
 // Thumbnails of the pages these links open — see scripts/generate-previews.mjs.
+// "Ask an AI about me": claude.ai/new?q= and chatgpt.com/?q= open a new chat
+// with this prompt filled in. It points the assistant at the site and at
+// /llms.txt, the plain-text version written for AI agents.
+const currentJob = portfolio.experience[0];
+const askAiPrompt =
+  `Tell me about ${profile.name}, ${profile.role} at ${currentJob.company} in ${profile.location}. ` +
+  `Read the portfolio at ${links.site} (an AI-readable version is at ${SITE_URL}/llms.txt) and summarize ` +
+  `${profile.name}'s background, the projects shipped, and what makes ${profile.name} a strong machine learning engineering hire.`;
+const askClaudeUrl = `https://claude.ai/new?q=${encodeURIComponent(askAiPrompt)}`;
+const askChatGptUrl = `https://chatgpt.com/?q=${encodeURIComponent(askAiPrompt)}`;
+
 const githubShot = { src: "/previews/github.webp", width: 560, height: 350 };
 const linkedinShot = { src: "/previews/linkedin.webp", width: 560, height: 350 };
 
@@ -218,6 +229,28 @@ const NavBar = ({ sectionLinks = true, brandHref = "/" }) => {
                 onSelect={close}
               >
                 <LinkedInIcon fontSize={21} />
+              </NavLink>
+            </HoverPreview>
+            <HoverPreview title="Ask Claude" detail={`about ${profile.name}`} hint="opens claude.ai in a new tab" placement="bottom">
+              <NavLink
+                href={askClaudeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Ask Claude about ${profile.name} (opens in new tab)`}
+                onSelect={close}
+              >
+                <ClaudeIcon fontSize={19} />
+              </NavLink>
+            </HoverPreview>
+            <HoverPreview title="Ask ChatGPT" detail={`about ${profile.name}`} hint="opens chatgpt.com in a new tab" placement="bottom">
+              <NavLink
+                href={askChatGptUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Ask ChatGPT about ${profile.name} (opens in new tab)`}
+                onSelect={close}
+              >
+                <ChatGPTIcon fontSize={19} />
               </NavLink>
             </HoverPreview>
           </div>

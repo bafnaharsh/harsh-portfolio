@@ -31,13 +31,19 @@ const AgentView = lazy(() => import("./components/AgentView"));
 
 // Route paths that actually render content (as opposed to falling through to
 // the catch-all 404). Used to decide whether the navbar/game chrome, which
-// only makes sense on real pages, should render at all.
-const isKnownRoute = (pathname) =>
-  pathname === "/" ||
-  pathname === "/photography" ||
-  pathname === "/resume" ||
-  pathname.startsWith("/certificate/") ||
-  pathname.startsWith("/cert/");
+// only makes sense on real pages, should render at all. A trailing slash is
+// ignored, as react-router and the pre-rendered page lookup ignore it, so
+// /photography/ hydrates the same markup as /photography.
+const isKnownRoute = (rawPathname) => {
+  const pathname = rawPathname.replace(/\/+$/, "") || "/";
+  return (
+    pathname === "/" ||
+    pathname === "/photography" ||
+    pathname === "/resume" ||
+    pathname.startsWith("/certificate/") ||
+    pathname.startsWith("/cert/")
+  );
+};
 
 // The pre-rendered page is readable (and scrollable) before the JavaScript
 // arrives. A visitor who has already scrolled a freshly opened page by the

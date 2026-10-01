@@ -33,7 +33,9 @@ function FadeInSection({ as, delay, children }) {
     // Anything already (even partly) on screen stays as painted; the rest is
     // hidden until the observer reveals it.
     const r = node.getBoundingClientRect();
-    const onScreen = r.height > 0 && r.top < window.innerHeight && r.bottom > 0;
+    // 0.9 matches the observer's -10% bottom margin, so a block peeking into
+    // the bottom tenth of the first screen still fades in as it did before.
+    const onScreen = r.height > 0 && r.top < window.innerHeight * 0.9 && r.bottom > 0;
     if (!onScreen) setVisible(false);
   }, []);
 

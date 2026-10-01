@@ -3,7 +3,8 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { EmailRoundedIcon, LinkedInIcon, GitHubIcon, ClaudeIcon, ChatGPTIcon } from "./Icons";
 import HoverPreview from "./HoverPreview";
 import "../styles/NavBar.css";
-import { portfolio, SITE_URL } from "../data/portfolio";
+import { portfolio } from "../data/portfolio";
+import { askClaudeUrl, askChatGptUrl } from "../lib/askAi";
 import { scrollToInstantly } from "../utils/instantScroll";
 
 const { profile, links } = portfolio;
@@ -13,17 +14,6 @@ const emailAddress = links.email.replace(/^mailto:/i, "");
 const prettyUrl = (url) => url.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
 
 // Thumbnails of the pages these links open — see scripts/generate-previews.mjs.
-// "Ask an AI about me": claude.ai/new?q= and chatgpt.com/?q= open a new chat
-// with this prompt filled in. It points the assistant at the site and at
-// /llms.txt, the plain-text version written for AI agents.
-const currentJob = portfolio.experience[0];
-const askAiPrompt =
-  `Tell me about ${profile.name}, ${profile.role} at ${currentJob.company} in ${profile.location}. ` +
-  `Read the portfolio at ${links.site} (an AI-readable version is at ${SITE_URL}/llms.txt) and summarize ` +
-  `${profile.name}'s background, the projects shipped, and what makes ${profile.name} a strong machine learning engineering hire.`;
-const askClaudeUrl = `https://claude.ai/new?q=${encodeURIComponent(askAiPrompt)}`;
-const askChatGptUrl = `https://chatgpt.com/?q=${encodeURIComponent(askAiPrompt)}`;
-
 const githubShot = { src: "/previews/github.webp", width: 560, height: 350 };
 const linkedinShot = { src: "/previews/linkedin.webp", width: 560, height: 350 };
 
@@ -184,6 +174,10 @@ const NavBar = ({ sectionLinks = true, brandHref = "/" }) => {
                 <NavLink href="/#projects" onClick={onInternalLinkClick} onSelect={close}>Software & Certifications</NavLink>
                 <NavLink href="/#education" onClick={onInternalLinkClick} onSelect={close}>Education</NavLink>
                 <NavLink href="/#photography" onClick={onInternalLinkClick} onSelect={close}>Photography</NavLink>
+                <NavLink href="/reels" className="nav-link--reels" onClick={onInternalLinkClick} onSelect={close}>
+                  <span className="nav-reels-dot" aria-hidden="true" />
+                  Reels
+                </NavLink>
               </>
             )}
           </div>

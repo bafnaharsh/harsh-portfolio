@@ -26,6 +26,9 @@ const PhotographyGallery = lazy(() => import("./components/PhotographyGallery"))
 const CertificateViewer = lazy(() => import("./components/CertificateViewer"));
 const ResumeViewer = lazy(() => import("./components/ResumeViewer"));
 const NotFound = lazy(() => import("./components/NotFound"));
+// The /reels feed is full-screen with its own controls, so it is not a
+// "known route": no navbar, game, scroll progress or view toggle there.
+const Reels = lazy(() => import("./components/Reels"));
 // Agent (markdown) view — only loaded when ?view=agent is present.
 const AgentView = lazy(() => import("./components/AgentView"));
 
@@ -204,6 +207,7 @@ function App() {
               <Route path="/certificate/:slug" element={<CertificateViewer />} />
               <Route path="/cert/:slug" element={<CertificateViewer />} />
               <Route path="/resume" element={<ResumeViewer />} />
+              <Route path="/reels" element={<Reels />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
             )}

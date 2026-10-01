@@ -51,6 +51,7 @@ if (!template.includes(homeHead)) fail("dist/index.html does not contain the por
 const LAZY_PAGE = {
   "/photography": "src/components/PhotographyGallery.jsx",
   "/resume": "src/components/ResumeViewer.jsx",
+  "/reels": "src/components/Reels.jsx",
 };
 const lazyPageFor = (route) =>
   LAZY_PAGE[route] ?? (route.startsWith("/certificate/") ? "src/components/CertificateViewer.jsx" : null);

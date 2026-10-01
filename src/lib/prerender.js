@@ -4,8 +4,15 @@
 // src/main.jsx (decides between hydrating and a fresh render). Pure, no DOM.
 import { routes } from "../data/portfolio.js";
 
-/** Every sitemap route is pre-rendered: "/", "/photography", "/resume", "/certificate/<slug>". */
-export const prerenderRoutes = () => routes().map((r) => r.path);
+/**
+ * Pages that are pre-rendered and served (via _redirects) but deliberately
+ * left out of the sitemap and the agent documents: the /reels feed is a
+ * presentation of the same content, not new content.
+ */
+export const extraPrerenderRoutes = ["/reels"];
+
+/** Every sitemap route plus the extras: "/", "/photography", "/resume", "/certificate/<slug>", "/reels". */
+export const prerenderRoutes = () => [...routes().map((r) => r.path), ...extraPrerenderRoutes];
 
 /** dist/-relative file for a pre-rendered route: index.html, resume.html, certificate/<slug>.html. */
 export const prerenderFile = (path) => (path === "/" ? "index.html" : `${path.slice(1)}.html`);

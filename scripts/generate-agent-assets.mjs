@@ -15,7 +15,7 @@ import { mkdirSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { portfolio, SITE_URL, routes } from "../src/data/portfolio.js";
-import { prerenderFile } from "../src/lib/prerender.js";
+import { prerenderFile, extraPrerenderRoutes } from "../src/lib/prerender.js";
 import {
   renderProfileMarkdown,
   renderCertificateMarkdown,
@@ -242,6 +242,7 @@ const redirectLines = [
   "# Real routes, each served from its pre-rendered HTML file:",
   ...routes().map((r) => `${r.path.padEnd(48)}${page(r.path).padEnd(48)}200`),
   ...certifications.map((c) => `${`/cert/${c.slug}`.padEnd(48)}${page(`/certificate/${c.slug}`).padEnd(48)}200`),
+  ...extraPrerenderRoutes.map((p) => `${p.padEnd(48)}${page(p).padEnd(48)}200`),
   "",
   "# Everything else is genuinely not found",
   `${"/*".padEnd(48)}${"/404.html".padEnd(48)}404`,

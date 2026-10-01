@@ -30,6 +30,14 @@ export function routeMeta(pathname) {
       index: true,
     };
   }
+  if (path === "/reels") {
+    return {
+      title: `Reels${suffix}`,
+      description: `Swipe through the work, projects and photos of ${profile.name} as short vertical reels.`,
+      canonical: `${SITE_URL}/reels`,
+      index: true,
+    };
+  }
   const cert = path.match(/^\/(?:certificate|cert)\/([^/]+)$/);
   if (cert) {
     const c = certifications.find((x) => x.slug === cert[1]);

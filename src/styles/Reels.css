@@ -1,0 +1,687 @@
+/* /reels — the portfolio as a vertical, swipeable feed.
+   Native CSS scroll-snap does the swiping (touch, trackpad, wheel, keys).
+   Entrance animations only run under .reels--live (set after mount), so
+   the pre-rendered HTML shows every reel statically. */
+
+.reels {
+  --reel-accent: var(--green-bright);
+  --reel-lilac: #bf9fd4;
+  --reel-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --reel-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  background:
+    radial-gradient(1200px 600px at 20% 10%, rgba(100, 255, 218, 0.06), transparent 60%),
+    radial-gradient(900px 600px at 85% 90%, rgba(191, 159, 212, 0.08), transparent 60%),
+    var(--dark-navy);
+  color: var(--lightest-slate);
+  font-family: "NTR", "NTR Fallback", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Desktop: a phone-shaped column. Phones: the whole screen. */
+.reels-phone {
+  position: relative;
+  width: min(440px, 100vw);
+  height: min(900px, calc(100dvh - 40px));
+  border-radius: 28px;
+  overflow: hidden;
+  background: var(--navy);
+  box-shadow: 0 30px 80px -20px rgba(2, 12, 27, 0.9), 0 0 0 1px rgba(204, 214, 246, 0.08);
+}
+
+
+/* --- top bar + story-style progress ------------------------------------ */
+
+.reels-top {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 14px 8px;
+  pointer-events: none;
+  background: linear-gradient(rgba(2, 12, 27, 0.55), transparent);
+}
+.reels-top > * { pointer-events: auto; }
+
+.reels-tabs {
+  display: flex;
+  gap: 16px;
+  font-size: 17px;
+  letter-spacing: 0.02em;
+}
+.reels-tab { color: var(--slate); }
+.reels-tab--on {
+  color: var(--white);
+  position: relative;
+}
+.reels-tab--on::after {
+  content: "";
+  position: absolute;
+  left: 25%;
+  right: 25%;
+  bottom: -4px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--white);
+}
+.reels-count {
+  min-width: 44px;
+  text-align: right;
+  font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: var(--light-slate);
+}
+
+.reels-progress {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  right: 12px;
+  z-index: 6;
+  display: flex;
+  gap: 3px;
+}
+.reels-progress-seg {
+  flex: 1;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(204, 214, 246, 0.18);
+  overflow: hidden;
+  position: relative;
+}
+.reels-progress-seg.is-done { background: rgba(204, 214, 246, 0.7); }
+.reels-progress-seg.is-now::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--reel-accent);
+  transform-origin: left;
+  animation: reels-fill 6s linear forwards;
+}
+@keyframes reels-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+.reels-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(17, 34, 64, 0.6);
+  color: var(--lightest-slate);
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: background 0.2s ease, transform 0.2s var(--reel-spring);
+}
+.reels-icon-btn:hover { background: rgba(35, 53, 84, 0.9); color: var(--white); transform: scale(1.06); }
+.reels-icon-btn:disabled { opacity: 0.35; cursor: default; transform: none; }
+
+/* --- the feed ------------------------------------------------------------ */
+
+.reels-feed {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  user-select: none;
+}
+.reels-feed::-webkit-scrollbar { display: none; }
+
+.reels .reel {
+  position: relative;
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  /* App.css gives every [id] an 80px scroll-margin for the fixed navbar;
+     here it would make every reel snap 80px early. */
+  scroll-margin-top: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  /* Each reel gets its own quiet gradient so the swipe reads as "next". */
+  background:
+    radial-gradient(120% 70% at 0% 0%, rgba(100, 255, 218, 0.07), transparent 55%),
+    radial-gradient(120% 70% at 100% 100%, rgba(191, 159, 212, 0.1), transparent 55%),
+    var(--navy);
+}
+.reel:nth-child(3n + 2) {
+  background:
+    radial-gradient(120% 70% at 100% 0%, rgba(191, 159, 212, 0.12), transparent 55%),
+    radial-gradient(120% 60% at 0% 100%, rgba(100, 255, 218, 0.06), transparent 55%),
+    var(--light-navy);
+}
+.reel:nth-child(3n) {
+  background:
+    radial-gradient(90% 60% at 50% 0%, rgba(100, 255, 218, 0.09), transparent 60%),
+    linear-gradient(180deg, var(--navy), var(--dark-navy));
+}
+
+.reel-stage {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 72px 76px 168px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.reel-stage--center {
+  align-items: center;
+  text-align: center;
+  padding-right: 22px;
+}
+/* Skills marquees run edge to edge on the left but stop short of the rail. */
+.reel-stage--wide { padding-right: 70px; }
+
+.reel-kicker {
+  font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: lowercase;
+  color: var(--reel-accent);
+}
+.reel-title {
+  margin: 0;
+  font-size: clamp(30px, 8vw, 40px);
+  line-height: 1.05;
+  color: var(--white);
+}
+.reel-sub {
+  font-size: 19px;
+  color: var(--light-slate);
+}
+.reel-sub--link { color: var(--reel-accent); text-decoration: none; width: fit-content; }
+.reel-sub--link:hover { text-decoration: underline; }
+.reel-meta {
+  font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: var(--slate);
+}
+.reel-line {
+  font-size: 19px;
+  line-height: 1.35;
+  color: var(--light-slate);
+}
+
+.reel-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.reel-chip {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 15px;
+  white-space: nowrap;
+  color: var(--lightest-slate);
+  background: rgba(100, 255, 218, 0.08);
+  border: 1px solid rgba(100, 255, 218, 0.22);
+}
+
+/* The headline number. */
+.reel-stat {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 6px 0 2px;
+}
+.reel-stat-value {
+  font-size: clamp(54px, 15vw, 76px);
+  line-height: 0.9;
+  color: var(--reel-accent);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 30px rgba(100, 255, 218, 0.25);
+}
+.reel-stat-label {
+  font-size: 18px;
+  color: var(--lightest-slate);
+  max-width: 12ch;
+  line-height: 1.1;
+}
+
+/* Bullets as live comments. */
+.reel-comments { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.reel-comment {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: rgba(2, 12, 27, 0.45);
+  border: 1px solid rgba(204, 214, 246, 0.07);
+  font-size: 16px;
+  line-height: 1.3;
+  color: var(--lightest-slate);
+}
+.reel-comment-avatar {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  color: var(--navy);
+  background: var(--reel-lilac);
+}
+.reel-comment-handle {
+  display: block;
+  font-size: 12px;
+  color: var(--slate);
+  font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+
+/* Intro + outro. */
+.reel-intro-blob {
+  width: 96px;
+  height: 96px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 10px 24px rgba(100, 255, 218, 0.25));
+}
+.reel-intro-blob--wave { width: 80px; height: 80px; }
+.reel-intro-name {
+  margin: 4px 0 0;
+  font-size: clamp(44px, 13vw, 64px);
+  line-height: 1;
+  color: var(--white);
+  font-weight: 400;
+}
+.reel-intro-word { display: inline-block; white-space: nowrap; }
+.reel-intro-word > span { display: inline-block; }
+.reel-swipe-hint {
+  margin-top: 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: var(--slate);
+}
+.reels--live .reel.is-active .reel-swipe-hint .svg-icon { animation: reels-nudge 1.4s ease-in-out 1.6s infinite; color: var(--reel-accent); }
+@keyframes reels-nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+.reel-outro-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.reel-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 16px;
+  text-decoration: none;
+  color: var(--lightest-slate);
+  background: rgba(17, 34, 64, 0.8);
+  border: 1px solid rgba(204, 214, 246, 0.12);
+  transition: transform 0.2s var(--reel-spring), border-color 0.2s ease, color 0.2s ease;
+}
+.reel-cta:hover { transform: translateY(-2px); border-color: var(--reel-accent); color: var(--white); }
+.reel-rewatch {
+  margin-top: 12px;
+  border: 0;
+  background: none;
+  color: var(--reel-accent);
+  font: inherit;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+/* Skills: chip marquees, rows alternating direction. */
+.reel-marquee { overflow: hidden; }
+.reel-marquee-label {
+  font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--slate);
+  margin-bottom: 5px;
+}
+.reel-marquee-track { display: flex; width: max-content; gap: 8px; }
+.reel-marquee-run { display: flex; gap: 8px; }
+.reels--live .reel.is-active .reel-marquee-track { animation: reels-marquee 22s linear infinite; }
+.reels--live .reel.is-active .reel-marquee-track--rev { animation-direction: reverse; animation-duration: 26s; }
+@keyframes reels-marquee { from { transform: translateX(0); } to { transform: translateX(calc(-50% - 4px)); } }
+
+/* Certificates: little cards that flip in. */
+.reel-certs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; perspective: 800px; }
+.reel-cert {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 14px;
+  text-decoration: none;
+  background: rgba(17, 34, 64, 0.85);
+  border: 1px solid rgba(100, 255, 218, 0.15);
+  transition: border-color 0.2s ease, transform 0.25s var(--reel-spring);
+}
+.reel-cert:hover { border-color: var(--reel-accent); transform: translateY(-3px); }
+.reel-cert-name { color: var(--white); font-size: 17px; line-height: 1.1; }
+.reel-cert-issuer { color: var(--slate); font-size: 13px; }
+
+/* Education timeline cards. */
+.reel-school {
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(17, 34, 64, 0.8);
+  border-left: 3px solid var(--reel-lilac);
+}
+.reel-school-years { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 12px; color: var(--reel-accent); }
+.reel-school-name { font-size: 22px; color: var(--white); margin: 4px 0; }
+.reel-school-detail { font-size: 15px; color: var(--light-slate); }
+
+/* Photo reels: the photo contained over a blurred copy of itself. */
+.reel-photo-bg {
+  position: absolute;
+  inset: -40px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(28px) brightness(0.45) saturate(1.2);
+}
+.reel-stage--photo {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.reel-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.reels--live .reel--photo.is-active .reel-photo { animation: reels-kenburns 9s ease-out both; }
+@keyframes reels-kenburns { from { transform: scale(1.08); } to { transform: scale(1); } }
+
+/* --- caption + action rail ---------------------------------------------- */
+
+.reel-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  padding: 40px 84px 20px 16px;
+  background: linear-gradient(transparent, rgba(2, 12, 27, 0.75));
+  pointer-events: none;
+}
+.reel-caption-handle { font-size: 17px; color: var(--white); }
+.reel-caption-section { color: var(--slate); }
+.reel-caption-text {
+  font-size: 16px;
+  line-height: 1.3;
+  color: var(--lightest-slate);
+  margin: 4px 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.reel-caption-tags { font-size: 15px; color: var(--reel-accent); }
+.reel-sound {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--light-slate);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.reel-sound-track { display: inline-flex; overflow: hidden; max-width: 220px; }
+.reel-sound-track > span { flex: 0 0 auto; padding-right: 4px; }
+.reels--live .reel.is-active .reel-sound-track > span { animation: reels-ticker 9s linear infinite; }
+@keyframes reels-ticker { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+
+.reel-rail {
+  position: absolute;
+  right: 10px;
+  bottom: 24px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.reel-avatar {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--light-navy);
+  border: 2px solid var(--lightest-slate);
+  margin-bottom: 6px;
+}
+.reel-avatar img { width: 34px; height: 34px; image-rendering: pixelated; }
+.reel-avatar-plus {
+  position: absolute;
+  bottom: -9px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--navy);
+  background: var(--reel-accent);
+}
+.reel-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  color: var(--lightest-slate);
+  cursor: pointer;
+  filter: drop-shadow(0 2px 6px rgba(2, 12, 27, 0.6));
+}
+.reel-action .svg-icon { transition: transform 0.25s var(--reel-spring), color 0.2s ease; }
+.reel-action:hover .svg-icon { transform: scale(1.12); }
+.reel-action.is-liked .svg-icon { color: #ff4d6d; animation: reels-like 0.45s var(--reel-spring); }
+@keyframes reels-like { 0% { transform: scale(0.6); } 60% { transform: scale(1.3); } 100% { transform: scale(1); } }
+.reel-disc {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin-top: 4px;
+  background: radial-gradient(circle, var(--light-navy) 35%, #050d1a 36%, #1a2a47 70%, #050d1a 71%);
+  border: 6px solid #0b1424;
+}
+.reel-disc img { width: 18px; height: 18px; image-rendering: pixelated; }
+.reels--live .reel.is-active .reel-disc { animation: reels-spin 5s linear infinite; }
+@keyframes reels-spin { to { transform: rotate(360deg); } }
+
+/* Double-tap heart. */
+.reel-heart-burst {
+  position: absolute;
+  z-index: 8;
+  pointer-events: none;
+  color: #ff4d6d;
+  transform: translate(-50%, -50%);
+  animation: reels-burst 0.9s var(--reel-ease) forwards;
+  filter: drop-shadow(0 8px 24px rgba(255, 77, 109, 0.45));
+}
+@keyframes reels-burst {
+  0% { transform: translate(-50%, -50%) scale(0.2) rotate(-12deg); opacity: 0; }
+  20% { transform: translate(-50%, -50%) scale(1.15) rotate(-8deg); opacity: 1; }
+  40% { transform: translate(-50%, -50%) scale(0.95) rotate(-8deg); }
+  100% { transform: translate(-50%, -140%) scale(1.05) rotate(-8deg); opacity: 0; }
+}
+
+.reels-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 120px;
+  z-index: 9;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 15px;
+  color: var(--navy);
+  background: var(--lightest-slate);
+  animation: reels-toast 1.6s var(--reel-ease) forwards;
+}
+@keyframes reels-toast {
+  0% { opacity: 0; transform: translate(-50%, 10px); }
+  15%, 80% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, -6px); }
+}
+
+/* --- details bottom sheet ----------------------------------------------- */
+
+.reels-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(2, 12, 27, 0.55);
+  animation: reels-fade 0.25s ease both;
+}
+@keyframes reels-fade { from { opacity: 0; } }
+.reels-sheet {
+  width: 100%;
+  max-height: 72%;
+  overflow-y: auto;
+  padding: 10px 18px 26px;
+  border-radius: 22px 22px 0 0;
+  background: var(--light-navy);
+  border-top: 1px solid rgba(204, 214, 246, 0.1);
+  animation: reels-sheet-up 0.45s var(--reel-ease) both;
+}
+@keyframes reels-sheet-up { from { transform: translateY(100%); } }
+.reels-sheet-grab {
+  width: 40px;
+  height: 4px;
+  margin: 0 auto 10px;
+  border-radius: 4px;
+  background: rgba(204, 214, 246, 0.25);
+}
+.reels-sheet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.reels-sheet-kicker { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 11px; color: var(--reel-accent); }
+.reels-sheet-title { font-size: 24px; color: var(--white); line-height: 1.1; }
+.reels-sheet-body { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.reels-sheet-item {
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--lightest-slate);
+  background: rgba(10, 25, 47, 0.7);
+  animation: reels-item-in 0.5s var(--reel-ease) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 120ms);
+}
+.reels-sheet-item--link { color: var(--reel-accent); text-decoration: none; }
+.reels-sheet-item--link:hover { background: rgba(35, 53, 84, 0.9); }
+@keyframes reels-item-in { from { opacity: 0; transform: translateY(14px); } }
+.reels-sheet-tags { font-size: 14px; color: var(--reel-accent); margin-top: 4px; }
+
+/* --- desktop side controls ---------------------------------------------- */
+
+.reels-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+}
+.reels-keys {
+  writing-mode: vertical-rl;
+  margin-top: 12px;
+  font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--slate);
+}
+
+.reels .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Phones: the whole screen, no side controls. Last, so it wins over the
+   desktop rules above. */
+@media (max-width: 600px) {
+  .reels { gap: 0; }
+  .reels-phone {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .reels-nav { display: none; }
+}
+
+/* --- entrance animations (only once live, only on the active reel) ------ */
+
+.reels--live .reel .anim { opacity: 0; }
+.reels--live .reel.is-active .anim {
+  animation-duration: 0.7s;
+  animation-timing-function: var(--reel-ease);
+  animation-fill-mode: both;
+  animation-delay: calc(var(--i, 0) * 70ms + 80ms);
+}
+.reels--live .reel.is-active .anim--rise { animation-name: reels-rise; }
+.reels--live .reel.is-active .anim--pop { animation-name: reels-pop; animation-timing-function: var(--reel-spring); }
+.reels--live .reel.is-active .anim--letter { animation-name: reels-letter; animation-timing-function: var(--reel-spring); animation-delay: calc(var(--i, 0) * 45ms + 120ms); }
+.reels--live .reel.is-active .anim--drop { animation-name: reels-drop; animation-duration: 0.9s; animation-timing-function: var(--reel-spring); }
+.reels--live .reel.is-active .anim--comment { animation-name: reels-comment; animation-duration: 0.6s; animation-timing-function: var(--reel-spring); }
+.reels--live .reel.is-active .anim--flip { animation-name: reels-flip; animation-duration: 0.8s; }
+.reels--live .reel.is-active .anim--from-left { animation-name: reels-from-left; }
+.reels--live .reel.is-active .anim--from-right { animation-name: reels-from-right; }
+
+@keyframes reels-rise { from { opacity: 0; transform: translateY(18px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes reels-pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+@keyframes reels-letter { from { opacity: 0; transform: translateY(0.6em) rotate(8deg); } to { opacity: 1; transform: none; } }
+@keyframes reels-drop {
+  0% { opacity: 0; transform: translateY(-120px); }
+  55% { opacity: 1; transform: translateY(0) scale(1.08, 0.88); }
+  75% { transform: translateY(-14px) scale(0.96, 1.04); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes reels-comment { from { opacity: 0; transform: translateY(24px) scale(0.92); transform-origin: left bottom; } to { opacity: 1; transform: none; } }
+@keyframes reels-flip { from { opacity: 0; transform: rotateY(-80deg) translateZ(-40px); } to { opacity: 1; transform: none; } }
+@keyframes reels-from-left { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
+@keyframes reels-from-right { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .reels--live .reel .anim { opacity: 1; }
+  .reels--live .reel.is-active .anim,
+  .reels--live .reel.is-active .reel-marquee-track,
+  .reels--live .reel.is-active .reel-sound-track > span,
+  .reels--live .reel.is-active .reel-disc,
+  .reels--live .reel--photo.is-active .reel-photo,
+  .reels-progress-seg.is-now::after,
+  .reel-heart-burst,
+  .reels-sheet,
+  .reels-sheet-item { animation: none !important; }
+  .reels-progress-seg.is-now::after { transform: none; }
+  .reels-feed { scroll-behavior: auto; }
+}

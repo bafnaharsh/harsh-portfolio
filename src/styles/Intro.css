@@ -17,6 +17,28 @@
   justify-content: center;
 }
 
+/* Portrait canvas box for the pre-rendered HTML, before React knows the
+   viewport (it then sets the same size inline). Mirrors calculateSize() in
+   src/components/AsciiPortrait.jsx: 400px, 280px at <=768px, 220px at <=480px. */
+.simulation-container {
+  width: 400px;
+  height: 400px;
+}
+
+@media (max-width: 768px) {
+  .simulation-container {
+    width: 280px;
+    height: 280px;
+  }
+}
+
+@media (max-width: 480px) {
+  .simulation-container {
+    width: 220px;
+    height: 220px;
+  }
+}
+
 .intro-block {
   display: flex;
   flex-direction: column;
@@ -65,6 +87,21 @@
   color: var(--green-bright);
   font-weight: bold;
   font-size: 80px;
+}
+
+/* The name as plain text in the pre-rendered HTML. With JavaScript on it
+   stays hidden until React swaps in the typing animation (which starts from
+   an empty name), so the first paint matches what the animation begins with.
+   Shown without JavaScript (the <noscript> style in index.html) and under
+   reduced motion, where the name is static anyway. */
+.intro-name-ssr {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-name-ssr {
+    display: inline;
+  }
 }
 
 .intro-desc {

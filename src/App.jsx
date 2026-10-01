@@ -39,6 +39,17 @@ const isKnownRoute = (pathname) =>
   pathname.startsWith("/certificate/") ||
   pathname.startsWith("/cert/");
 
+// The pre-rendered page is readable (and scrollable) before the JavaScript
+// arrives. A visitor who has already scrolled a freshly opened page by the
+// time it hydrates keeps their place instead of being sent back to the top;
+// reloads and back/forward still start at the top as before.
+let firstLoad = true;
+const scrolledBeforeHydration = () => {
+  if (window.scrollY <= 0) return false;
+  const nav = performance.getEntriesByType?.("navigation")?.[0];
+  return nav?.type === "navigate";
+};
+
 function App() {
   const { pathname, hash } = useLocation();
   const [gameActive, setGameActive] = useState(false);
@@ -70,32 +81,43 @@ function App() {
     let tries = 0;
     let target = null;
     let landedAt = -1;
+    let visitorScrolled = false;
     const snap = () => {
       withInstantScroll(() => target.scrollIntoView({ block: "start" }));
       landedAt = window.scrollY;
     };
-    // Re-snap only if nobody has scrolled since we landed.
+    // Re-snap only if nobody has scrolled since we landed. The browser's own
+    // scroll anchoring also moves scrollY when the fonts swap in above the
+    // target (the pre-rendered page can hydrate before they arrive), so a
+    // visitor scrolling is told apart by their input, not by the offset alone.
+    const INPUT = ["wheel", "touchmove", "keydown", "pointerdown"];
+    const onInput = () => {
+      visitorScrolled = true;
+    };
     const realign = () => {
-      if (target && Math.abs(window.scrollY - landedAt) < 2) snap();
+      if (target && (!visitorScrolled || Math.abs(window.scrollY - landedAt) < 2)) snap();
     };
     const fonts = document.fonts;
     const land = () => {
       target = id ? document.getElementById(id) : null;
       if (target) {
         snap();
+        INPUT.forEach((type) => window.addEventListener(type, onInput, { capture: true, passive: true }));
         fonts?.ready.then(realign);
         fonts?.addEventListener?.("loadingdone", realign);
       } else if (id && tries++ < 60) {
         frame = requestAnimationFrame(land); // up to ~1s for Suspense
-      } else {
+      } else if (!(firstLoad && scrolledBeforeHydration())) {
         scrollToInstantly(0);
       }
     };
     land();
+    firstLoad = false;
     return () => {
       target = null;
       cancelAnimationFrame(frame);
       fonts?.removeEventListener?.("loadingdone", realign);
+      INPUT.forEach((type) => window.removeEventListener(type, onInput, { capture: true }));
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- route changes only
   }, [pathname]);

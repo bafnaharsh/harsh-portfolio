@@ -296,6 +296,13 @@
   .projects-carousel-shell {
     gap: 14px;
   }
+
+  /* Two cards across. Projects.jsx sets --visible-count inline once it has
+     measured the viewport; this covers the pre-rendered HTML before that
+     (the var() fallback above is the three-across default). */
+  .projects-grid--carousel {
+    --visible-count: 2;
+  }
 }
 
 @media only screen and (max-width: 768px) {

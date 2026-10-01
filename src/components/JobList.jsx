@@ -23,6 +23,10 @@ const companies = Object.keys(experienceItems);
 // Below 900px the company rail turns into a horizontal, scrollable row above
 // the panel (the breakpoint MUI's `down("md")` used before this was a plain
 // tablist). Read synchronously, so the first paint already has the right layout.
+// The pre-rendered HTML (and the hydration pass) cannot know the viewport:
+// there it is null, rendered as data-layout="auto", which Experience.css lays
+// out with the same breakpoint as a media query until React re-renders with
+// the real value right after hydrating.
 const MOBILE_QUERY = "(max-width: 899.95px)";
 const subscribeMobile = (onChange) => {
   const mql = window.matchMedia(MOBILE_QUERY);
@@ -30,7 +34,7 @@ const subscribeMobile = (onChange) => {
   return () => mql.removeEventListener("change", onChange);
 };
 const getMobile = () => window.matchMedia(MOBILE_QUERY).matches;
-const getMobileServer = () => false;
+const getMobileServer = () => null;
 
 function TabPanel(props) {
   const { children, value, index, isMobile } = props;
@@ -114,17 +118,18 @@ const JobList = () => {
   const [value, setValue] = useState(0);
   const [activeCertificate, setActiveCertificate] = useState(null);
   const isMobile = useSyncExternalStore(subscribeMobile, getMobile, getMobileServer);
-  const layout = isMobile ? "mobile" : "desktop";
+  const layout = isMobile === null ? "auto" : isMobile ? "mobile" : "desktop";
   const scrollerRef = useRef(null);
   const tabRefs = useRef([]);
   const [indicator, setIndicator] = useState(null);
 
   // Keep the accent bar on the selected tab: top/height in the vertical rail,
   // left/width in the horizontal row. Re-measured whenever a tab changes size
-  // (web fonts swapping in, viewport changes).
+  // (web fonts swapping in, viewport changes). Not placed during the
+  // hydration pass (layout still "auto"); the re-render right after does it.
   const placeIndicator = useCallback(() => {
     const tab = tabRefs.current[value];
-    if (!tab) return;
+    if (!tab || isMobile === null) return;
     setIndicator(
       isMobile
         ? { left: tab.offsetLeft, width: tab.offsetWidth }

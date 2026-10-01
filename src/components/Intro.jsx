@@ -6,6 +6,7 @@ import FadeInSection from "./FadeInSection";
 import AsciiPortrait from "./AsciiPortrait";
 import PdfViewerModal from "./PdfViewerModal";
 import HoverPreview from "./HoverPreview";
+import { useHydrated } from "../hooks/useHydrated";
 import { portfolio } from "../data/portfolio";
 
 const { profile, links } = portfolio;
@@ -26,6 +27,11 @@ const prefersReducedMotion = () =>
 const Intro = () => {
   const [showResume, setShowResume] = useState(false);
   const [reduceMotion] = useState(prefersReducedMotion);
+  // The pre-rendered HTML (and the hydration pass) carry the name as plain
+  // text in .intro-name-ssr. Intro.css hides it while JavaScript is on, so the
+  // first paint is the same "hi, |" the typing animation starts from; it is
+  // shown without JavaScript (index.html <noscript>) and under reduced motion.
+  const hydrated = useHydrated();
 
   return (
     <div id="intro">
@@ -38,7 +44,9 @@ const Intro = () => {
         <h1 className="intro-title" aria-label={fullGreeting}>
           {profile.greeting.before}
           <span className="intro-name" aria-hidden="true">
-            {reduceMotion ? (
+            {!hydrated ? (
+              <span className="intro-name-ssr">{profile.greeting.name}</span>
+            ) : reduceMotion ? (
               <span>{profile.greeting.name}</span>
             ) : (
               <TypeAnimation sequence={[profile.greeting.name]} wrapper="span" cursor={false} repeat={0} />

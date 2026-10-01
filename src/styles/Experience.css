@@ -251,6 +251,63 @@
   bottom: 0;
 }
 
+/* The pre-rendered HTML cannot know the viewport, so it carries
+   data-layout="auto" (JobList.jsx's server snapshot) and these media queries
+   pick the same layout at the same breakpoint until React, right after
+   hydrating, sets "desktop" or "mobile". Same rules as above. */
+@media (min-width: 899.96px) {
+  .joblist-tabs[data-layout="auto"] {
+    flex-direction: column;
+    border-right-width: 1px;
+  }
+
+  .joblist-tabs[data-layout="auto"] .joblist-tabs-list {
+    flex-direction: column;
+  }
+
+  .joblist-tabs[data-layout="auto"] .joblist-tab {
+    align-items: flex-start;
+  }
+
+  .joblist-tabs[data-layout="auto"] .joblist-tab--selected {
+    border-radius: 0 4px 4px 0;
+  }
+
+  .joblist-tabs[data-layout="auto"] .joblist-tabs-indicator {
+    width: 3px;
+    left: 0;
+  }
+}
+
+@media (max-width: 899.95px) {
+  .joblist[data-layout="auto"] {
+    flex-direction: column;
+  }
+
+  .joblist-tabs[data-layout="auto"] {
+    border-bottom-width: 1px;
+  }
+
+  .joblist-tabs[data-layout="auto"] .joblist-tabs-scroller {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .joblist-tabs[data-layout="auto"] .joblist-tab {
+    min-width: 120px;
+    text-align: center;
+  }
+
+  .joblist-tabs[data-layout="auto"] .joblist-tab--selected {
+    border-radius: 4px 4px 0 0;
+  }
+
+  .joblist-tabs[data-layout="auto"] .joblist-tabs-indicator {
+    height: 3px;
+    bottom: 0;
+  }
+}
+
 /* Press ripple (spans added by JobList.jsx's startRipple). */
 .joblist-ripple-layer {
   position: absolute;

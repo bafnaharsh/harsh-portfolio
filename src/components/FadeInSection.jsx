@@ -1,38 +1,45 @@
 import React, { useState, useRef, useEffect, useLayoutEffect, memo } from "react";
 
-// If IntersectionObserver isn't available, content is shown immediately.
-const supportsIO = typeof IntersectionObserver !== "undefined";
+// Capability check, made per call rather than at module scope: the
+// build-time pre-render (no DOM) and the browser's first render must produce
+// identical markup.
+const supportsIO = () => typeof IntersectionObserver !== "undefined";
 
-// True only while the app's first commit is being laid out. Blocks that are
-// already on screen at that moment (the hero, and whatever else the first
-// viewport shows) are revealed before the first paint instead of starting
-// at opacity 0 and waiting for the observer, so the landing view never paints
-// blank. Anything mounted later (a newly selected experience tab, content
-// further down) keeps the fade.
+// True only while the app's first commit is being laid out (or hydrated).
+// Blocks rendered in that commit start visible - which is also what the
+// pre-rendered HTML shows, so the landing view paints with its text before
+// any JavaScript runs - and the layout effect below then hides, before the
+// next paint, the ones that are not on screen yet, so they keep their fade-in
+// for when they are scrolled to. Anything mounted later (a newly selected
+// experience tab, a client-side route change) starts hidden and fades in.
 let firstCommit = true;
 
 // `as` picks the element that fades (default <div>). Pass as="li" inside a
 // <ul> so the list keeps <li> as its direct children.
 function FadeInSection({ as, delay, children }) {
   const Tag = as || "div";
-  const [isVisible, setVisible] = useState(!supportsIO);
+  // Without IntersectionObserver content is simply shown. (Both values are
+  // true in the first commit, so server and hydration markup still agree.)
+  const [isVisible, setVisible] = useState(() => firstCommit || !supportsIO());
   const domRef = useRef();
 
   useLayoutEffect(() => {
-    if (!firstCommit || !supportsIO) return;
+    if (!firstCommit) return;
     setTimeout(() => {
       firstCommit = false;
     }, 0);
     const node = domRef.current;
-    if (!node) return;
-    // Same line the observer uses: the top 90% of the viewport.
+    if (!node || !supportsIO()) return;
+    // Anything already (even partly) on screen stays as painted; the rest is
+    // hidden until the observer reveals it.
     const r = node.getBoundingClientRect();
-    if (r.height > 0 && r.top < window.innerHeight * 0.9 && r.bottom > 0) setVisible(true);
+    const onScreen = r.height > 0 && r.top < window.innerHeight && r.bottom > 0;
+    if (!onScreen) setVisible(false);
   }, []);
 
   useEffect(() => {
     const node = domRef.current;
-    if (!node || !supportsIO) return;
+    if (!node || !supportsIO()) return undefined;
 
     // Reveal once the block is ~10% of a screen inside the viewport rather
     // than at its first pixel, so the fade plays where it can be seen.

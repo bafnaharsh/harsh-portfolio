@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import "../styles/Projects.css";
 import "../styles/Certificates.css";
 import { StorageRoundedIcon, TravelExploreRoundedIcon, MarkEmailReadRoundedIcon, CrisisAlertRoundedIcon, ShowChartRoundedIcon, ArrowBackIosNewRoundedIcon, ArrowForwardIosRoundedIcon, NorthEastRoundedIcon } from "./Icons";
@@ -28,35 +28,34 @@ const projects = portfolio.projects.map((project) => ({
 // only rendered when there are more projects than this.
 const MAX_VISIBLE = 3;
 
-// Returns how many cards fit the current viewport. Kept in sync with the CSS
-// breakpoints in Projects.css.
-const useVisibleCount = () => {
-  const getCount = () => {
-    if (typeof window === "undefined") return MAX_VISIBLE;
-    if (window.matchMedia("(max-width: 768px)").matches) return 1;
-    if (window.matchMedia("(max-width: 1080px)").matches) return 2;
-    return MAX_VISIBLE;
-  };
-
-  const [count, setCount] = useState(getCount);
-
-  useEffect(() => {
-    const mqlWide = window.matchMedia("(max-width: 1080px)");
-    const mqlNarrow = window.matchMedia("(max-width: 768px)");
-    const handler = () => setCount(getCount());
-    mqlWide.addEventListener("change", handler);
-    mqlNarrow.addEventListener("change", handler);
-    return () => {
-      mqlWide.removeEventListener("change", handler);
-      mqlNarrow.removeEventListener("change", handler);
-    };
-  }, []);
-
-  return count;
+// How many cards fit the current viewport. Kept in sync with the CSS
+// breakpoints in Projects.css. The build-time pre-render (and the hydration
+// pass) cannot know the viewport: there it is 0 ("not measured"), the
+// carousel logic assumes the widest layout and the track width is left to
+// Projects.css's media queries. React re-renders with the real count right
+// after hydrating, so the markup never mismatches.
+const getVisibleCount = () => {
+  if (window.matchMedia("(max-width: 768px)").matches) return 1;
+  if (window.matchMedia("(max-width: 1080px)").matches) return 2;
+  return MAX_VISIBLE;
 };
+const getVisibleCountServer = () => 0;
+const subscribeVisibleCount = (onChange) => {
+  const mqlWide = window.matchMedia("(max-width: 1080px)");
+  const mqlNarrow = window.matchMedia("(max-width: 768px)");
+  mqlWide.addEventListener("change", onChange);
+  mqlNarrow.addEventListener("change", onChange);
+  return () => {
+    mqlWide.removeEventListener("change", onChange);
+    mqlNarrow.removeEventListener("change", onChange);
+  };
+};
+const useVisibleCount = () =>
+  useSyncExternalStore(subscribeVisibleCount, getVisibleCount, getVisibleCountServer);
 
 const Projects = () => {
-  const visibleCount = useVisibleCount();
+  const measuredCount = useVisibleCount();
+  const visibleCount = measuredCount || MAX_VISIBLE;
   const [index, setIndex] = useState(0);
   const [activeCert, setActiveCert] = useState(null);
   const canSlide = projects.length > visibleCount;
@@ -164,7 +163,8 @@ const Projects = () => {
               className="projects-grid projects-grid--carousel"
               style={{
                 ...slideStyle,
-                "--visible-count": visibleCount,
+                // Unset until measured: Projects.css then sizes the track.
+                "--visible-count": measuredCount || undefined,
                 "--card-count": projects.length,
               }}
             >

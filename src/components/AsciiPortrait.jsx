@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from "react";
+import React, { useRef, useEffect, useState, useSyncExternalStore } from "react";
 import { decodeAsciiBlob } from "../assets/asciiData";
 import {
   createParticles,
@@ -45,6 +45,26 @@ const getReduceMotion = () =>
   typeof window !== "undefined" &&
   typeof window.matchMedia === "function" &&
   window.matchMedia(REDUCE_QUERY).matches;
+
+// Viewport-dependent state read through useSyncExternalStore, whose server
+// snapshot is what the build-time pre-render (and the hydration pass) use:
+// no size (Intro.css sizes the canvas by the same breakpoints until React
+// knows it) and motion allowed. React re-renders with the real values right
+// after hydrating, so the markup never mismatches.
+const subscribeResize = (onChange) => {
+  window.addEventListener("resize", onChange);
+  return () => window.removeEventListener("resize", onChange);
+};
+const getSize = () => calculateSize(window.innerWidth);
+const getSizeServer = () => null;
+
+const subscribeReduceMotion = (onChange) => {
+  if (typeof window.matchMedia !== "function") return () => {};
+  const mql = window.matchMedia(REDUCE_QUERY);
+  mql.addEventListener("change", onChange);
+  return () => mql.removeEventListener("change", onChange);
+};
+const getReduceMotionServer = () => false;
 
 // Resolves once the web fonts have settled (or after a short timeout), so the
 // fly-in starts after the font-swap relayouts rather than being interrupted by
@@ -138,29 +158,14 @@ if (typeof window !== "undefined") {
 
 const AsciiPortrait = () => {
   const canvasRef = useRef(null);
-  const [size, setSize] = useState(() => calculateSize(window.innerWidth));
+  // null only on the server and during hydration (see getSizeServer).
+  const size = useSyncExternalStore(subscribeResize, getSize, getSizeServer);
   // Under prefers-reduced-motion there is no fly-in and no pointer scatter: the
   // settled portrait is painted once and nothing loops.
-  const [reduceMotion, setReduceMotion] = useState(getReduceMotion);
+  const reduceMotion = useSyncExternalStore(subscribeReduceMotion, getReduceMotion, getReduceMotionServer);
+  // Only used as the canvas key (never serialised into the markup).
   const [workerOk, setWorkerOk] = useState(() => !workerFailed && canUseWorker());
   const mode = reduceMotion ? "static" : workerOk ? "worker" : "main";
-
-  useEffect(() => {
-    if (typeof window.matchMedia !== "function") return;
-    const mql = window.matchMedia(REDUCE_QUERY);
-    const onChange = () => setReduceMotion(mql.matches);
-    mql.addEventListener("change", onChange);
-    return () => mql.removeEventListener("change", onChange);
-  }, []);
-
-  useEffect(() => {
-    const updateSize = () => {
-      setSize(calculateSize(window.innerWidth));
-    };
-
-    window.addEventListener("resize", updateSize);
-    return () => window.removeEventListener("resize", updateSize);
-  }, []);
 
   useEffect(() => {
     const onFail = () => setWorkerOk(false);
@@ -171,7 +176,7 @@ const AsciiPortrait = () => {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !size) return;
 
     let cancelled = false;
     const dpr = window.devicePixelRatio || 1;
@@ -306,8 +311,7 @@ const AsciiPortrait = () => {
       ref={canvasRef}
       className="simulation-container"
       style={{
-        width: `${size}px`,
-        height: `${size}px`,
+        ...(size ? { width: `${size}px`, height: `${size}px` } : null),
         cursor: reduceMotion ? "default" : "crosshair",
         touchAction: "pan-y pinch-zoom",
       }}

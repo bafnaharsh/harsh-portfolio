@@ -277,7 +277,9 @@ const RobotGame = ({ active }) => {
     // instance that this effect wired up, satisfying the exhaustive-deps rule.
     const keys = keysRef.current;
 
-    window.scrollTo(0, 0);
+    // Instant, like the camera below: under the smooth root a 600px glide
+    // could still be in flight while the ledges were being laid out.
+    scrollToInstantly(0);
 
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -291,8 +293,8 @@ const RobotGame = ({ active }) => {
     tickAccRef.current = 0;
     setCellsCollected(0);
 
-    // scrollTo(0, 0) above may still be animating (CSS smooth scrolling), so
-    // convert rects to document coordinates instead of assuming scrollY is 0.
+    // Convert rects to document coordinates rather than assuming scrollY is
+    // 0, so the layout stays right even if something else moves the page.
     const measureY = window.scrollY;
     const allDomZones  = [];
     const textZones    = [];

@@ -1,51 +1,50 @@
 import React, { useRef, useEffect, useState } from "react";
-
-// Module-level cache to persist between remounts
-const memoryCache = {};
-
-// The pre-computed ASCII particle data is loaded lazily and cached on first use
-// instead of being bundled into the initial payload. It is stored as one base64
-// blob per canvas size (see scripts/pack-ascii-data.mjs): the chunk went from
-// 238 kB / 30 kB-gzip of object literals to 55 kB / 11 kB-gzip of strings, and
-// only the size actually on screen is ever decoded into arrays.
-let asciiDataPromise = null;
-const loadAsciiData = () => {
-  if (!asciiDataPromise) {
-    asciiDataPromise = import("../assets/asciiData");
-  }
-  return asciiDataPromise;
-};
-
-// Start fetching the particle chunk as soon as this module is evaluated rather
-// than waiting for React to mount and run the size effect. The chunk is still
-// split out of the initial bundle, it just stops arriving ~200ms late, which
-// is what made the portrait visibly pop in after the rest of the hero.
-loadAsciiData().catch(() => {});
-
-// ASCII character set from sparse to dense. Kept in sync with ASCII_CHARS in
-// src/assets/asciiData.js, which stores glyphs as indices into this string.
-const CHARS = " .:-=+*#%@".split("");
+import { decodeAsciiBlob } from "../assets/asciiData";
+import {
+  createParticles,
+  createPortraitLoop,
+  paintStatic,
+  setupCanvas,
+} from "../assets/asciiSim";
 
 // Canvas size by viewport width. Only these three sizes exist in the
-// pre-computed particle data (see src/assets/asciiData.js).
+// pre-computed particle data (src/assets/asciiBlob<size>.js). The same
+// breakpoints are repeated as media queries on the <link rel="modulepreload">
+// tags that vite.config.js (asciiPreload) adds to index.html.
 const calculateSize = (width) => {
   if (width <= 480) return 220;
   if (width <= 768) return 280;
   return 400;
 };
 
-// The fly-in's active window: past this every particle's `isActive` is false,
-// so the image can no longer change on its own.
-const FLYIN_SECONDS = 3.0;
-// A frame gap of two or more frames means something else owns the main thread;
-// only then is it worth repainting every other frame (at 20ms the toggle itself
-// read as a stutter on otherwise smooth machines).
-const SLOW_FRAME_MS = 34;
-// A gap longer than this is a stall (font-swap relayout, chunk parse, GC), not
-// a slow frame. The easing is clock-driven, so instead of letting the particles
-// jump ahead when frames resume, the clock is paused for the stalled time.
-const HITCH_MS = 40;
-const FRAME_MS = 1000 / 60;
+// One lazily-loaded module per size, so a phone downloads 2.5 kB gzip of
+// particles instead of all three sizes' 11 kB. index.html already preloads the
+// module for the current viewport, so this import resolves from the preload
+// instead of starting a request after the app has booted.
+const BLOB_LOADERS = {
+  220: () => import("../assets/asciiBlob220.js"),
+  280: () => import("../assets/asciiBlob280.js"),
+  400: () => import("../assets/asciiBlob400.js"),
+};
+const blobPromises = {};
+const loadBlob = (size) => {
+  if (!blobPromises[size]) blobPromises[size] = BLOB_LOADERS[size]().then((m) => m.default);
+  return blobPromises[size];
+};
+
+// Decoded once per size and kept for remounts / resizes (main-thread paths).
+const decodedCache = {};
+const loadDecoded = (size) =>
+  loadBlob(size).then((b64) => {
+    if (!decodedCache[size]) decodedCache[size] = decodeAsciiBlob(b64);
+    return decodedCache[size];
+  });
+
+const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
+const getReduceMotion = () =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia(REDUCE_QUERY).matches;
 
 // Resolves once the web fonts have settled (or after a short timeout), so the
 // fly-in starts after the font-swap relayouts rather than being interrupted by
@@ -58,79 +57,93 @@ const whenFontsSettled = () => {
   ]);
 };
 
-// Every particle has its own alpha, so the old loop assigned ctx.fillStyle -
-// building a fresh "rgba(...)" string - once per particle per frame: ~2665
-// string allocations and colour parses every 16ms. Alpha is instead rounded to
-// one of ALPHA_LEVELS steps and particles are batched per step, which turns
-// that into at most 63 fillStyle assignments from a pre-built table. A 1/63
-// alpha step is far below the perceptual threshold for a 5-7px glyph, and
-// because every glyph shares the same RGB, source-over compositing of the
-// batches is order-independent: the rendered pixels are unchanged.
-const ALPHA_LEVELS = 64;
-const LEVEL_STYLES = Array.from(
-  { length: ALPHA_LEVELS },
-  (_, level) => `rgba(100, 255, 218, ${level / (ALPHA_LEVELS - 1)})`
-);
-
-// Takes the decoded structure-of-arrays table and builds the mutable particle
-// objects the render loop mutates in place. Glyph 0 is the space character: it
-// paints nothing, so those entries (~8% of every size) are dropped here instead
-// of being simulated and then skipped 60 times a second. The rendered pixels are
-// identical; only invisible work disappears.
-const createParticles = (data) => {
-  const { count, x: xs, y: ys, charIndex, alpha } = data;
-  const particles = [];
-  for (let i = 0; i < count; i++) {
-    const ci = charIndex[i];
-    if (ci === 0) continue;
-    const x = xs[i];
-    const y = ys[i];
-    // The shimmer and "breathing" terms are sin/cos of (time * k + constant).
-    // Pre-splitting them with the angle-sum identity turns three transcendental
-    // calls per particle per frame into three multiply-adds.
-    const shimmer = Math.random() * Math.PI * 2;
-    const phaseY = y * 0.1;
-    const phaseX = x * 0.1;
-    particles.push({
-      x: x + (Math.random() - 0.5) * 400,
-      y: y + (Math.random() - 0.5) * 400,
-      targetX: x,
-      targetY: y,
-      vx: 0,
-      vy: 0,
-      char: CHARS[ci],
-      baseAlpha: alpha[i],
-      delay: Math.random() * 0.4,
-      shCos: Math.cos(shimmer),
-      shSin: Math.sin(shimmer),
-      byCos: Math.cos(phaseY),
-      bySin: Math.sin(phaseY),
-      bxCos: Math.cos(phaseX),
-      bxSin: Math.sin(phaseX),
-    });
+// The fly-in starts in the first idle period after that (bounded at 500 ms),
+// so it does not stack on the React mount and the first paints of the page.
+const whenIdle = (fn) => {
+  if (typeof window.requestIdleCallback === "function") {
+    window.requestIdleCallback(fn, { timeout: 500 });
+  } else {
+    setTimeout(fn, 50);
   }
-  return particles;
 };
 
-const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
-const getReduceMotion = () =>
-  typeof window !== "undefined" &&
-  typeof window.matchMedia === "function" &&
-  window.matchMedia(REDUCE_QUERY).matches;
+// ---------------------------------------------------------------------------
+// Off-main-thread rendering. Where the browser can hand a canvas to a worker
+// (transferControlToOffscreen), the whole simulation and its ~2600 fillText
+// calls per frame run in src/assets/asciiPortrait.worker.js; the page only
+// forwards pointer, visibility and size changes. Otherwise - or if the worker
+// fails to start - the same loop (src/assets/asciiSim.js) runs here.
+// ---------------------------------------------------------------------------
+const canUseWorker = () =>
+  typeof Worker !== "undefined" &&
+  typeof HTMLCanvasElement !== "undefined" &&
+  typeof HTMLCanvasElement.prototype.transferControlToOffscreen === "function";
+
+let worker = null;
+let workerFailed = false;
+const workerFailListeners = new Set();
+const postedSizes = new Set();
+// A canvas element can be transferred only once; StrictMode re-runs effects.
+const transferredCanvases = new WeakSet();
+
+const failWorker = () => {
+  if (workerFailed) return;
+  workerFailed = true;
+  if (worker) {
+    try {
+      worker.terminate();
+    } catch {
+      /* already gone */
+    }
+  }
+  worker = null;
+  workerFailListeners.forEach((fn) => fn());
+};
+
+const getWorker = () => {
+  if (worker || workerFailed) return worker;
+  try {
+    worker = new Worker(new URL("../assets/asciiPortrait.worker.js", import.meta.url), {
+      type: "module",
+    });
+  } catch {
+    failWorker();
+    return null;
+  }
+  worker.addEventListener("error", failWorker);
+  worker.addEventListener("message", (e) => {
+    if (e.data && e.data.t === "fail") failWorker();
+  });
+  return worker;
+};
+
+// Hands the worker one size's packed particles (it decodes them itself).
+const sendBlob = (size) =>
+  loadBlob(size).then((b64) => {
+    if (worker && !postedSizes.has(size)) {
+      worker.postMessage({ t: "data", size, b64 });
+      postedSizes.add(size);
+    }
+  });
+
+// Start fetching the particle module, and spinning up the worker, as soon as
+// this module is evaluated rather than when React mounts the canvas.
+if (typeof window !== "undefined") {
+  const initialSize = calculateSize(window.innerWidth);
+  loadBlob(initialSize).catch(() => {});
+  if (!getReduceMotion() && canUseWorker() && getWorker()) {
+    sendBlob(initialSize).catch(() => {});
+  }
+}
 
 const AsciiPortrait = () => {
   const canvasRef = useRef(null);
-  const mouseRef = useRef({ x: -1000, y: -1000, active: false });
-  const mouseTargetRef = useRef({ x: -1000, y: -1000 });
-  const particlesRef = useRef([]);
-  const startTimeRef = useRef(null);
-  // Set by the animation effect; lets the data effect wake the render loop
-  // without a state update (and therefore without a re-render + effect churn).
-  const kickRef = useRef(null);
   const [size, setSize] = useState(() => calculateSize(window.innerWidth));
   // Under prefers-reduced-motion there is no fly-in and no pointer scatter: the
-  // settled portrait is painted once, synchronously, and nothing loops.
+  // settled portrait is painted once and nothing loops.
   const [reduceMotion, setReduceMotion] = useState(getReduceMotion);
+  const [workerOk, setWorkerOk] = useState(() => !workerFailed && canUseWorker());
+  const mode = reduceMotion ? "static" : workerOk ? "worker" : "main";
 
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
@@ -150,284 +163,95 @@ const AsciiPortrait = () => {
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
-
-    const apply = (data) => {
-      if (cancelled) return;
-      particlesRef.current = createParticles(data);
-      if (reduceMotion) {
-        // Static mode ignores the clock; no reason to wait for fonts either,
-        // the canvas draws in the generic monospace face.
-        startTimeRef.current = performance.now();
-        if (kickRef.current) kickRef.current();
-        return;
-      }
-      // Not started yet: draw() idles until the clock is set below.
-      startTimeRef.current = null;
-      whenFontsSettled().then(() => {
-        if (cancelled) return;
-        startTimeRef.current = performance.now();
-        if (kickRef.current) kickRef.current();
-      });
-    };
-
-    // Decoded once per size and kept for remounts / resizes.
-    if (memoryCache[size]) {
-      apply(memoryCache[size]);
-      return;
-    }
-
-    loadAsciiData().then(({ getAsciiParticles }) => {
-      if (cancelled) return;
-      const data = getAsciiParticles(size);
-      if (!data) return; // every size calculateSize() can return is precomputed
-      memoryCache[size] = data;
-      apply(data);
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [size, reduceMotion]);
+    const onFail = () => setWorkerOk(false);
+    workerFailListeners.add(onFail);
+    if (workerFailed) onFail();
+    return () => workerFailListeners.delete(onFail);
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const ctx = canvas.getContext("2d");
+    let cancelled = false;
     const dpr = window.devicePixelRatio || 1;
 
-    canvas.width = Math.round(size * dpr);
-    canvas.height = Math.round(size * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const isMobileSize = size <= 280;
-    const fontSize = isMobileSize ? 5 : 7;
-    ctx.font = `${fontSize}px monospace`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-
-    if (reduceMotion) {
-      // Paint every glyph at its resting place and alpha, once. Called again
-      // only when the data arrives (kick) or the size changes (effect re-run).
-      const paintStatic = () => {
-        const particles = particlesRef.current;
-        ctx.clearRect(0, 0, size, size);
-        for (let level = 1; level < ALPHA_LEVELS; level++) {
-          ctx.fillStyle = LEVEL_STYLES[level];
-          for (let i = 0; i < particles.length; i++) {
-            const p = particles[i];
-            const a = p.baseAlpha;
-            const l = a >= 1 ? ALPHA_LEVELS - 1 : a > 0 ? Math.round(a * (ALPHA_LEVELS - 1)) : 0;
-            if (l === level) ctx.fillText(p.char, p.targetX, p.targetY);
-          }
-        }
-      };
-      kickRef.current = paintStatic;
-      paintStatic();
+    if (mode === "static") {
+      // Paint every glyph at its resting place and alpha, once the data is in.
+      const ctx = canvas.getContext("2d");
+      setupCanvas(canvas, ctx, size, dpr);
+      loadDecoded(size).then((data) => {
+        if (!cancelled) paintStatic(ctx, size, createParticles(data));
+      });
       return () => {
-        kickRef.current = null;
+        cancelled = true;
       };
     }
 
-    const maxDist = size * 0.2; // Proportional to size
-    const maxDistSq = maxDist * maxDist;
-
-    // Intrusive singly-linked lists, one head per alpha level, rebuilt each
-    // frame without allocating.
-    const bucketHead = new Int32Array(ALPHA_LEVELS);
-    let bucketNext = new Int32Array(0);
-
-    let rafId = 0;
-    let onScreen = true;
-    let prevFrameAt = 0;
-    let paintToggle = false;
-
-    const draw = () => {
-      rafId = 0;
-
-      const particles = particlesRef.current;
-      const n = particles.length;
-      if (!n || startTimeRef.current === null) {
-        // No data yet, or data present but the fly-in has not been started
-        // (waiting for fonts): stay blank and idle; the kick restarts the loop.
-        ctx.clearRect(0, 0, size, size);
-        prevFrameAt = 0;
+    // `target` is the running portrait: the worker behind a message channel,
+    // or the shared loop driven on this thread.
+    let target;
+    let startWhenReady;
+    if (mode === "worker") {
+      const w = getWorker();
+      // null only once the worker has failed; the fail listener above has
+      // already switched this component to the main-thread path.
+      if (!w) return;
+      try {
+        if (!transferredCanvases.has(canvas)) {
+          const offscreen = canvas.transferControlToOffscreen();
+          transferredCanvases.add(canvas);
+          w.postMessage({ t: "init", canvas: offscreen }, [offscreen]);
+        }
+      } catch {
+        failWorker();
         return;
       }
-
-      const mouse = mouseRef.current;
-      const mouseTarget = mouseTargetRef.current;
-      const now = performance.now();
-
-      const frameGap = prevFrameAt ? now - prevFrameAt : 0;
-      prevFrameAt = now;
-      // Stall: pause the animation clock for the missing time so the easing
-      // resumes where it left off instead of jumping ahead (the visible jitter).
-      // Only matters while something is still time-driven (fly-in + settle).
-      if (frameGap > HITCH_MS && now - startTimeRef.current < (FLYIN_SECONDS + 1.5) * 1000) {
-        startTimeRef.current += frameGap - FRAME_MS;
-      }
-      const elapsed = (now - startTimeRef.current) / 1000;
-
-      // While the main thread is genuinely contended (frames of two or more
-      // vsyncs) keep simulating every frame but repaint only every second one.
-      // That drops the clear + ~2400 fillText calls from half the frames without
-      // touching the physics. Above FLYIN_SECONDS every particle is past its
-      // active window, so the settled frame is never the one that gets skipped
-      // (and `resting` cannot be true below it).
-      let paint = true;
-      if (elapsed < FLYIN_SECONDS && frameGap > SLOW_FRAME_MS) {
-        paintToggle = !paintToggle;
-        paint = paintToggle;
-      } else {
-        paintToggle = false;
-      }
-
-      if (paint) {
-        ctx.clearRect(0, 0, size, size);
-        if (bucketNext.length < n) bucketNext = new Int32Array(n);
-        bucketHead.fill(-1);
-      }
-
-      mouse.x += (mouseTarget.x - mouse.x) * 0.15;
-      mouse.y += (mouseTarget.y - mouse.y) * 0.15;
-
-      const mouseActive = mouse.active;
-      const mx = mouse.x;
-      const my = mouse.y;
-
-      // Per-frame halves of the angle-sum expansion (see createParticles).
-      const s2 = Math.sin(elapsed * 2);
-      const c2 = Math.cos(elapsed * 2);
-      const s05 = Math.sin(elapsed * 0.5);
-      const c05 = Math.cos(elapsed * 0.5);
-
-      // Stays true only if every particle has reached its target and nothing can
-      // change the frame any more, in which case the loop parks itself.
-      let resting = !mouseActive;
-
-      for (let i = 0; i < n; i++) {
-        const p = particles[i];
-        const particleTime = elapsed - p.delay;
-        if (particleTime < 0) {
-          resting = false;
-          continue;
-        }
-
-        let easedFade = 1;
-        let easedMove = 1;
-        if (particleTime < 2.5) {
-          const fadeProgress = particleTime < 1.5 ? particleTime / 1.5 : 1;
-          const invFade = 1 - fadeProgress;
-          easedFade = 1 - invFade * invFade;
-          const invMove = 1 - particleTime / 2.5;
-          easedMove = 1 - invMove * invMove * invMove;
-        }
-
-        const isActive = mouseActive || particleTime < FLYIN_SECONDS;
-        let alpha = p.baseAlpha * easedFade;
-        if (isActive) alpha += (s2 * p.shCos + c2 * p.shSin) * 0.1;
-
-        if (mouseActive) {
-          const rx = p.x - mx;
-          const ry = p.y - my;
-          const distSq = rx * rx + ry * ry;
-
-          if (distSq < maxDistSq && distSq > 0) {
-            const dist = Math.sqrt(distSq);
-            const force = (1 - dist / maxDist) * 4;
-            p.vx += (rx / dist) * force;
-            p.vy += (ry / dist) * force;
-          }
-        }
-
-        const dx = p.targetX - p.x;
-        const dy = p.targetY - p.y;
-
-        const pullStrength = 0.01 + easedMove * 0.08;
-        p.vx += dx * pullStrength;
-        p.vy += dy * pullStrength;
-
-        if (isActive) {
-          p.vx += (s05 * p.byCos + c05 * p.bySin) * 0.15;
-          p.vy += (c05 * p.bxCos - s05 * p.bxSin) * 0.15;
-          p.vx *= 0.92;
-          p.vy *= 0.92;
-          resting = false;
-        } else {
-          // Rapidly settle when inactive
-          p.vx *= 0.85;
-          p.vy *= 0.85;
-
-          if (particleTime > 4.0 && Math.abs(dx) < 0.01 && Math.abs(dy) < 0.01) {
-            p.x = p.targetX;
-            p.y = p.targetY;
-            p.vx = 0;
-            p.vy = 0;
-          } else {
-            resting = false;
-          }
-        }
-
-        p.x += p.vx;
-        p.y += p.vy;
-
-        if (!paint) continue;
-        const level =
-          alpha >= 1 ? ALPHA_LEVELS - 1 : alpha > 0 ? Math.round(alpha * (ALPHA_LEVELS - 1)) : 0;
-        if (level === 0) continue;
-        bucketNext[i] = bucketHead[level];
-        bucketHead[level] = i;
-      }
-
-      // One fillStyle assignment per occupied alpha level instead of one per
-      // particle; the fillText calls themselves are unchanged.
-      if (paint) {
-        for (let level = 1; level < ALPHA_LEVELS; level++) {
-          let i = bucketHead[level];
-          if (i < 0) continue;
-          ctx.fillStyle = LEVEL_STYLES[level];
-          while (i >= 0) {
-            const p = particles[i];
-            ctx.fillText(p.char, p.x, p.y);
-            i = bucketNext[i];
-          }
-        }
-      }
-
-      if (resting) {
-        // Frozen frame: the image cannot change until the pointer, the tab or
-        // the viewport does, so stop burning frames until one of them fires.
-        // Finish the smoothed pointer's journey off-canvas first so a later
-        // re-entry starts from exactly where the old always-on loop would have.
-        mouse.x = mouseTarget.x;
-        mouse.y = mouseTarget.y;
-        return;
-      }
-
-      rafId = requestAnimationFrame(draw);
-    };
-
-    const start = () => {
-      if (!rafId && onScreen && particlesRef.current.length) {
-        rafId = requestAnimationFrame(draw);
-      }
-    };
-
-    const stop = () => {
-      if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = 0;
-      }
-    };
+      w.postMessage({ t: "size", size, dpr });
+      const post = (m) => {
+        if (worker) worker.postMessage(m);
+      };
+      target = {
+        pointer: (x, y) => post({ t: "ptr", x, y }),
+        leave: () => post({ t: "leave" }),
+        setOnScreen: (on) => post({ t: "screen", on }),
+        setVisible: (on) => post({ t: "vis", on }),
+        stop: () => post({ t: "pause" }),
+      };
+      startWhenReady = () =>
+        sendBlob(size).then(() => {
+          if (cancelled) return;
+          whenFontsSettled().then(() => {
+            if (cancelled) return;
+            whenIdle(() => {
+              if (!cancelled) post({ t: "start", size });
+            });
+          });
+        });
+    } else {
+      const loop = createPortraitLoop({
+        canvas,
+        raf: (cb) => requestAnimationFrame(cb),
+        caf: (id) => cancelAnimationFrame(id),
+      });
+      loop.setSize(size, dpr);
+      target = loop;
+      startWhenReady = () =>
+        loadDecoded(size).then((data) => {
+          if (cancelled) return;
+          loop.setParticles(createParticles(data));
+          whenFontsSettled().then(() => {
+            if (cancelled) return;
+            whenIdle(() => {
+              if (!cancelled) loop.startClock();
+            });
+          });
+        });
+    }
 
     const handleMouseMove = (e) => {
       const rect = canvas.getBoundingClientRect();
-      mouseTargetRef.current.x = e.clientX - rect.left;
-      mouseTargetRef.current.y = e.clientY - rect.top;
-      mouseRef.current.active = true;
-      start();
+      target.pointer(e.clientX - rect.left, e.clientY - rect.top);
     };
 
     // Passive and never cancelled: a finger dragged over the portrait still
@@ -435,46 +259,36 @@ const AsciiPortrait = () => {
     const handleTouchMove = (e) => {
       const rect = canvas.getBoundingClientRect();
       const touch = e.touches[0];
-      mouseTargetRef.current.x = touch.clientX - rect.left;
-      mouseTargetRef.current.y = touch.clientY - rect.top;
-      mouseRef.current.active = true;
-      start();
+      target.pointer(touch.clientX - rect.left, touch.clientY - rect.top);
     };
 
-    const handleLeave = () => {
-      mouseRef.current.active = false;
-      mouseTargetRef.current.x = -1000;
-      mouseTargetRef.current.y = -1000;
-      start();
-    };
+    const handleLeave = () => target.leave();
 
-    const handleVisibility = () => {
-      if (!document.hidden) start();
-    };
+    // Hidden tab: stop the loop outright (a worker's frames are not tied to
+    // the page's rAF throttling), resume where it left off on return.
+    const handleVisibility = () => target.setVisible(!document.hidden);
 
     canvas.addEventListener("mousemove", handleMouseMove);
     canvas.addEventListener("mouseleave", handleLeave);
     canvas.addEventListener("touchmove", handleTouchMove, { passive: true });
     canvas.addEventListener("touchend", handleLeave);
     document.addEventListener("visibilitychange", handleVisibility);
+    if (document.hidden) target.setVisible(false);
 
     // Scrolled out of the hero: nothing to show, so nothing to compute.
     let observer = null;
     if (typeof IntersectionObserver !== "undefined") {
       observer = new IntersectionObserver((entries) => {
-        onScreen = entries[entries.length - 1].isIntersecting;
-        if (onScreen) start();
-        else stop();
+        target.setOnScreen(entries[entries.length - 1].isIntersecting);
       });
       observer.observe(canvas);
     }
 
-    kickRef.current = start;
-    start();
+    startWhenReady().catch(() => {});
 
     return () => {
-      kickRef.current = null;
-      stop();
+      cancelled = true;
+      target.stop();
       if (observer) observer.disconnect();
       canvas.removeEventListener("mousemove", handleMouseMove);
       canvas.removeEventListener("mouseleave", handleLeave);
@@ -482,10 +296,13 @@ const AsciiPortrait = () => {
       canvas.removeEventListener("touchend", handleLeave);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [size, reduceMotion]);
+  }, [size, mode]);
 
   return (
     <canvas
+      // A canvas handed to the worker can never be drawn on here again, so
+      // switching between worker / main-thread / static paths remounts it.
+      key={mode}
       ref={canvasRef}
       className="simulation-container"
       style={{

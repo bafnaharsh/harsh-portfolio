@@ -705,7 +705,7 @@
   border: 0;
 }
 
-@media (min-width: 769px) {
+@media (min-width: 769px) and (min-height: 501px) {
   .ig-rail--inside { display: none; }
   .ig-rail--outside { display: block; padding-bottom: 10px; }
   .ig-arrows,
@@ -717,7 +717,7 @@
 }
 
 /* Phones and small tablets: the whole screen, no frame. */
-@media (max-width: 768px) {
+@media (max-width: 768px), (max-height: 500px) {
   .ig-shell { padding: 0; gap: 0; }
   .ig-card {
     width: 100vw;
@@ -780,3 +780,36 @@
   .ig--live .ig-reel.is-active .ig-bg::after { opacity: 1; }
   .ig-feed { scroll-behavior: auto; }
 }
+
+/* Text-heavy reels keep clear of the action column on phones. */
+@media (max-width: 768px), (max-height: 500px) {
+  .ig-stage:not(.ig-stage--center):not(.ig-stage--flush) { padding-right: 68px; }
+  /* Centered text is balanced on both sides so it clears the action column. */
+  .ig-stage--center { padding-left: 46px; padding-right: 46px; }
+}
+/* Short screens (iPhone SE, any landscape phone): scale the content to fit. */
+/* zoom also scales the padding, so each step restates it to keep the same
+   clearance below the top bar (68px) and above the caption on screen. */
+@media (max-height: 700px) {
+  .ig-stage { zoom: 0.88; padding-top: 82px; padding-bottom: 160px; }
+  .ig-stage--center { padding-left: 56px; padding-right: 56px; }
+  .ig-swipe { display: none; }
+}
+@media (max-height: 620px) {
+  .ig-stage { zoom: 0.78; padding-top: 93px; padding-bottom: 170px; }
+  .ig-stage--center { padding-left: 64px; padding-right: 64px; }
+}
+@media (max-height: 500px) {
+  .ig-stage { zoom: 0.6; padding-top: 122px; padding-bottom: 150px; }
+  .ig-stage--center { padding-left: 84px; padding-right: 84px; }
+  .ig-caption { -webkit-line-clamp: 1; }
+  .ig-audio { display: none; }
+  .ig-overlay { padding-top: 56px; }
+  .ig-rail-items { gap: 10px; }
+}
+
+/* Bigger tap areas for the small controls, without changing how they look. */
+.ig .ig-back { position: relative; }
+.ig .ig-back::after { content: ""; position: absolute; inset: -4px; }
+.ig-action { position: relative; }
+.ig-action::after { content: ""; position: absolute; inset: -8px -6px; }

@@ -116,8 +116,14 @@ export const subscribe = (fn) => {
   listeners.add(fn);
   return () => listeners.delete(fn);
 };
-/** "muted": the visitor turned it off · "blocked": wanted, but the browser has not allowed sound yet · "on" */
-export const soundState = () => (muted ? "muted" : ctx && ctx.state === "running" ? "on" : "blocked");
+const supported = () => typeof window !== "undefined" && !!(window.AudioContext || window.webkitAudioContext);
+
+/**
+ * "unsupported": this browser has no Web Audio · "muted": the visitor turned it off ·
+ * "blocked": wanted, but the browser has not allowed sound yet · "on"
+ */
+export const soundState = () =>
+  !supported() ? "unsupported" : muted ? "muted" : ctx && ctx.state === "running" ? "on" : "blocked";
 /** What the server (and the pre-rendered HTML) assumes. */
 export const soundStateServer = () => "blocked";
 
@@ -301,6 +307,9 @@ function startLoop(theme) {
   let nextTime = ctx.currentTime + 0.05;
   // Look-ahead scheduler: every 60ms, book everything due in the next 180ms.
   const timer = setInterval(() => {
+    // If the page stalled (a busy main thread, a backgrounded tab), skip the
+    // missed steps rather than playing them all back-to-back in a burst.
+    if (nextTime < ctx.currentTime - 0.1) nextTime = ctx.currentTime + 0.05;
     while (nextTime < ctx.currentTime + 0.18) {
       scheduleStep(theme, bus, nextTime, step, stepDur);
       nextTime += stepDur;

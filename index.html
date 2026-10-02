@@ -45,6 +45,7 @@
           if (navigator.webdriver) return;
           if (/bot|crawl|spider|slurp|lighthouse|headless|preview|facebookexternalhit|whatsapp|telegram|twitterbot|linkedinbot|google|bing|yandex|baidu|duckduck/i.test(navigator.userAgent)) return;
           if (!matchMedia("(max-width: 768px)").matches) return;
+          sessionStorage.setItem("reels:seen", "1");
           location.replace("/reels");
         } catch (e) {}
       })();

@@ -200,6 +200,10 @@ textarea:focus-visible,
   background: linear-gradient(45deg, #feda75, #d62976, #4f5bd5);
   flex-shrink: 0;
 }
-@media (max-width: 800px) {
-  .reels-pill { top: 68px; left: 14px; }
+/* Below the desktop breakpoint the navbar collapses to a menu and the pill
+   would sit on top of it (and of page headings), so the menu carries the link. */
+@media (max-width: 991px) {
+  .reels-shortcut { display: none; }
 }
+/* Enlarge the tap area without changing the look. */
+.reels-pill::after { content: ""; position: absolute; inset: -6px; }

@@ -136,6 +136,18 @@ const NavBar = ({ sectionLinks = true, brandHref = "/" }) => {
     }
   }, [expanded]);
 
+  // Crossing into the desktop layout with the menu open (an iPad rotating, a
+  // window being resized) would leave the page pinned with no toggle to close it.
+  useEffect(() => {
+    if (!expanded || typeof window.matchMedia !== "function") return undefined;
+    const mq = window.matchMedia("(min-width: 992px)");
+    const onChange = () => {
+      if (mq.matches) setExpanded(false);
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [expanded]);
+
   // Escape closes the open menu and hands focus back to the toggle.
   useEffect(() => {
     if (!expanded) return undefined;
@@ -174,6 +186,10 @@ const NavBar = ({ sectionLinks = true, brandHref = "/" }) => {
                 <NavLink href="/#projects" onClick={onInternalLinkClick} onSelect={close}>Projects</NavLink>
                 <NavLink href="/#education" onClick={onInternalLinkClick} onSelect={close}>Education</NavLink>
                 <NavLink href="/#photography" onClick={onInternalLinkClick} onSelect={close}>Photography</NavLink>
+                {/* The floating pill hides below 992px; this is its phone/tablet home. */}
+                <NavLink href="/reels" className="nav-link--reels-menu" onClick={onInternalLinkClick} onSelect={close}>
+                  Doomscroll the portfolio
+                </NavLink>
               </>
             )}
           </div>

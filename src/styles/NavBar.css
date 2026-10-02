@@ -131,6 +131,21 @@
   background-size: 100%;
 }
 
+/* The open menu scrolls on short screens (landscape phones) instead of running
+   off the bottom while the page behind it is pinned. */
+@media (max-width: 991px) {
+  .navbar-collapse {
+    max-height: calc(100vh - 64px);
+    max-height: calc(100dvh - 64px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+.nav-link--reels-menu { display: none; }
+@media (max-width: 991px) {
+  .nav-link--reels-menu { display: block; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .collapsing,
   .navbar-toggler {

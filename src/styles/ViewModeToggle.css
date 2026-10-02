@@ -169,3 +169,6 @@
     animation: none;
   }
 }
+
+/* Bigger tap area for the two segments, without changing the pill. */
+.view-toggle-option::after { content: ""; position: absolute; inset: -9px -2px; }

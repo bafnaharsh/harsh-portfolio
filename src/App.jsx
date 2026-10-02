@@ -66,8 +66,10 @@ function App() {
   const dim = useScrollDim();
   const knownRoute = isKnownRoute(pathname);
   const { view, setView, isAgent } = useViewMode();
-  // The Reels pill is a human-view feature (the agent view is one document).
-  const showReelsPill = knownRoute && !isAgent;
+  // The floating Reels pill lives on the homepage only (the other pages have
+  // their own back button and heading where it would sit) and only at desktop
+  // widths; phones and tablets reach Reels from the menu instead.
+  const showReelsPill = pathname === "/" && !isAgent;
 
   const ContentRoot = isAgent && knownRoute ? "div" : "main";
 
@@ -137,7 +139,7 @@ function App() {
       )}
       {/* Reels: the same portfolio as a swipeable feed. Human view only. */}
       {showReelsPill && (
-        <aside aria-label="Shortcut">
+        <aside className="reels-shortcut" aria-label="Shortcut">
           <Link to="/reels" className={`reels-pill${dim ? " reels-pill--dim" : ""}`}>
             <span className="reels-pill-dot" aria-hidden="true" />
             Doomscroll the portfolio

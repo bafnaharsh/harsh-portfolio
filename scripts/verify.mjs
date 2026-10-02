@@ -122,11 +122,34 @@ for (const [route, ok] of ROUTES) {
     await cb.close();
   }
 
+  // The floating pill is homepage-only: subpages keep their own heading and back arrow.
+  {
+    const { ctx: cs, page: ps } = await open(1280, 800);
+    await ps.goto(BASE + "/photography", { waitUntil: "networkidle" }); await ps.waitForTimeout(400);
+    check("No floating Reels pill on /photography", (await ps.locator(".reels-pill").count()) === 0);
+    await cs.close();
+  }
+
   // Phones: the pill is Human/Agent, and the reels start unmuted.
   const { ctx: c2, page: p2 } = await open(390, 844);
   await p2.goto(BASE + "/reels", { waitUntil: "networkidle" }); await p2.waitForTimeout(800);
   check("Reels start unmuted (sound button offers to turn it off)", (await p2.getAttribute(".ig-sound", "aria-label")) === "Turn sound off");
   await c2.close();
+
+  // On a phone the floating pill is hidden; the menu carries the Reels link, and nothing covers the open menu.
+  {
+    const { ctx: c3, page: p3 } = await open(390, 844);
+    await p3.goto(BASE + "/", { waitUntil: "networkidle" }); await p3.waitForTimeout(500);
+    check("Floating pill hidden on phones", (await p3.locator(".reels-pill").isVisible()) === false);
+    await p3.click(".navbar-toggler"); await p3.waitForTimeout(600);
+    check("Menu offers the Reels link", await p3.locator(".nav-link--reels-menu").isVisible());
+    const hit = await p3.evaluate(() => {
+      const a = document.querySelector('#basic-navbar-nav a[href="/#about"]').getBoundingClientRect();
+      return document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2)?.closest("a")?.getAttribute("href");
+    });
+    check("Nothing covers the first menu item", hit === "/#about", String(hit));
+    await c3.close();
+  }
 }
 
 await browser.close();

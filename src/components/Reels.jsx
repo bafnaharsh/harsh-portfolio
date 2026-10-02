@@ -323,9 +323,12 @@ const Reels = () => {
   const feedRef = useRef(null);
   // Tap bookkeeping: a single tap mutes/unmutes (after a short wait, in case it
   // is the first half of a double-tap), a double-tap likes.
-  const tapRef = useRef({ t: 0, timer: 0, down: null });
-  // When the last gesture unlocked sound; that same tap must not also mute it.
-  const unlockedAt = useRef(0);
+  const tapRef = useRef({ t: 0, timer: 0, down: null, chain: 0 });
+  // Set when a gesture is the one that unlocks sound (value: when). That same
+  // tap/click/key must not also count as "mute". It is a flag, not a time
+  // window, because creating the AudioContext can block for hundreds of ms on a
+  // cold audio device, and it is cleared by the next gesture once sound is on.
+  const unlockGesture = useRef(0);
   const heartId = useRef(0);
   const [active, setActive] = useState(0);
   const [hearts, setHearts] = useState([]);
@@ -364,15 +367,22 @@ const Reels = () => {
     const unlockEvents = ["pointerup", "touchend", "keydown", "click"];
     const onGesture = () => {
       if (audio.soundState() !== "blocked") return;
-      unlockedAt.current = performance.now();
+      unlockGesture.current = performance.now();
       audio.unlock();
     };
+    // A fresh gesture that starts once sound is already on is an ordinary one.
+    const onGestureStart = () => {
+      if (audio.soundState() !== "blocked") unlockGesture.current = 0;
+    };
+    const startEvents = ["pointerdown", "keydown"];
+    startEvents.forEach((t) => window.addEventListener(t, onGestureStart, { capture: true, passive: true }));
     unlockEvents.forEach((t) => window.addEventListener(t, onGesture, { capture: true, passive: true }));
     const tap = tapRef.current;
     return () => {
       root.style.overflow = prevOverflow;
       document.removeEventListener("visibilitychange", onVisibility);
       unlockEvents.forEach((t) => window.removeEventListener(t, onGesture, { capture: true }));
+      startEvents.forEach((t) => window.removeEventListener(t, onGestureStart, { capture: true }));
       clearTimeout(tap.timer);
       audio.reset();
     };
@@ -439,11 +449,15 @@ const Reels = () => {
   }, [flash]);
 
   const toggleMute = useCallback(() => {
-    // The gesture that just unlocked sound is not also a request to mute it.
-    if (performance.now() - unlockedAt.current < 700) {
+    if (audio.soundState() === "unsupported") return;
+    // The gesture that just unlocked sound is not also a request to mute it
+    // (the 4s expiry only guards against a flag that nothing consumed).
+    if (unlockGesture.current && performance.now() - unlockGesture.current < 4000) {
+      unlockGesture.current = 0;
       setFlash((p) => ({ kind: "on", seq: (p?.seq ?? 0) + 1 }));
       return;
     }
+    unlockGesture.current = 0;
     const nextMuted = audio.soundState() !== "muted";
     audio.setMuted(nextMuted);
     setFlash((p) => ({ kind: nextMuted ? "muted" : "on", seq: (p?.seq ?? 0) + 1 }));
@@ -461,6 +475,10 @@ const Reels = () => {
     if (box) burst(clientX - box.left, clientY - box.top);
     setLike(reel.id, true);
   };
+  const cancelPendingTap = () => {
+    clearTimeout(tapRef.current.timer);
+    tapRef.current.timer = 0;
+  };
   const onReelPointerDown = (e) => {
     tapRef.current.down = { x: e.clientX, y: e.clientY };
   };
@@ -472,9 +490,12 @@ const Reels = () => {
     tap.down = null;
     if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) return; // a drag, not a tap
     const now = performance.now();
-    if (tap.timer && now - tap.t < 300) {
+    // A second tap, or any tap right after a double-tap (a triple tap, five
+    // quick taps), is a like; only a lone tap is a mute.
+    if ((tap.timer && now - tap.t < 300) || now - tap.chain < 400) {
       clearTimeout(tap.timer);
       tap.timer = 0;
+      tap.chain = now;
       onDoubleLike(reel, e.clientX, e.clientY);
       return;
     }
@@ -550,7 +571,7 @@ const Reels = () => {
             </Link>
             <div className="ig-top-right">
               {live && sound === "blocked" && <span className="ig-sound-hint" aria-hidden="true">tap for sound</span>}
-              <button
+              {sound !== "unsupported" && <button
                 type="button"
                 className="ig-btn ig-sound"
                 aria-pressed={!muted}
@@ -558,11 +579,11 @@ const Reels = () => {
                 onClick={toggleMute}
               >
                 {muted ? <VolumeOffRoundedIcon fontSize={22} /> : <VolumeUpRoundedIcon fontSize={22} />}
-              </button>
+              </button>}
             </div>
           </div>
 
-          <div className="ig-feed" ref={feedRef} aria-label={`${profile.name}, as reels`}>
+          <div className="ig-feed" ref={feedRef} onScroll={cancelPendingTap} aria-label={`${profile.name}, as reels`}>
             {reels.map((reel, i) => (
               <section
                 key={reel.id}
@@ -572,6 +593,7 @@ const Reels = () => {
                 className={`ig-reel ig-reel--${reel.type}${i === active ? " is-active" : ""}`}
                 aria-label={`${i + 1} of ${total}: ${reel.title}`}
                 onPointerDown={onReelPointerDown}
+                onPointerCancel={cancelPendingTap}
                 onPointerUp={onReelPointerUp(reel)}
               >
                 <div className="ig-bg" aria-hidden="true">
@@ -734,7 +756,7 @@ const Reels = () => {
       </div>
       {/* Screen readers: the current reel's title and its sound. */}
       <span className="ig-visually-hidden" aria-live="polite">
-        {current.title}. {muted ? "Sound off." : sound === "blocked" ? "Sound on, starts after your first tap." : `Playing ${theme.name}.`}
+        {current.title}. {sound === "unsupported" ? "Sound is not available in this browser." : muted ? "Sound off." : sound === "blocked" ? "Sound on, starts after your first tap." : `Playing ${theme.name}.`}
       </span>
     </div>
   );

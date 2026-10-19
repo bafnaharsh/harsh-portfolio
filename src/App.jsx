@@ -142,7 +142,7 @@ function App() {
         <aside className="reels-shortcut" aria-label="Shortcut">
           <Link to="/reels" className={`reels-pill${dim ? " reels-pill--dim" : ""}`}>
             <span className="reels-pill-dot" aria-hidden="true" />
-            vibe check
+            doomscroll
           </Link>
         </aside>
       )}

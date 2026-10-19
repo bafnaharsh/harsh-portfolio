@@ -39,8 +39,8 @@
   opacity: 0;
   background: radial-gradient(
     120px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(100, 255, 218, 0.4),
-    rgba(100, 255, 218, 0.12) 45%,
+    rgba(246, 130, 31, 0.4),
+    rgba(246, 130, 31, 0.12) 45%,
     transparent 72%
   );
   transition: opacity 0.15s ease;
@@ -53,7 +53,7 @@ html :is(
   /* The inset layer darkens whatever the button's own background is (a plain
      background-color could not, several of them are gradients); the second
      shadow is a soft halo with no ring. */
-  box-shadow: inset 0 0 0 999px rgba(2, 12, 27, 0.55), 0 0 22px rgba(100, 255, 218, 0.26);
+  box-shadow: inset 0 0 0 999px rgba(17, 17, 14, 0.55), 0 0 22px rgba(246, 130, 31, 0.26);
 }
 html :is(.intro-contact, .joblist-cert-button):is(:hover, :focus-visible) {
   background-color: transparent;
@@ -61,8 +61,8 @@ html :is(.intro-contact, .joblist-cert-button):is(:hover, :focus-visible) {
 /* The Human/Agent pill keeps its own drop shadow and gets no outer halo: the
    glow lives strictly inside the pill. */
 html .view-toggle-group:is(:hover, :focus-within) {
-  box-shadow: 0 10px 28px rgba(2, 12, 27, 0.6), 0 0 0 1px rgba(2, 12, 27, 0.6),
-    inset 0 0 0 999px rgba(2, 12, 27, 0.4), inset 0 1px 0 rgba(204, 214, 246, 0.14);
+  box-shadow: 0 10px 28px rgba(17, 17, 14, 0.6), 0 0 0 1px rgba(17, 17, 14, 0.6),
+    inset 0 0 0 999px rgba(17, 17, 14, 0.4), inset 0 1px 0 rgba(236, 230, 210, 0.14);
 }
 
 /* ---- borderless targets: free glow, no edge ----------------------------------- */
@@ -75,8 +75,8 @@ html .view-toggle-group:is(:hover, :focus-within) {
   opacity: 0;
   background: radial-gradient(
     circle 52px at calc(var(--mx, calc(50% - 56px)) + 56px) calc(var(--my, calc(50% - 56px)) + 56px),
-    rgba(100, 255, 218, 0.42),
-    rgba(100, 255, 218, 0.13) 50%,
+    rgba(246, 130, 31, 0.42),
+    rgba(246, 130, 31, 0.13) 50%,
     transparent 100%
   );
   transition: opacity 0.15s ease;

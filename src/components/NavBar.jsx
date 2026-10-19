@@ -192,7 +192,7 @@ const NavBar = ({ sectionLinks = true, brandHref = "/" }) => {
                 <NavLink href="/#photography" onClick={onInternalLinkClick} onSelect={close}>Hobby</NavLink>
                 {/* The floating pill hides below 992px; this is its phone/tablet home. */}
                 <NavLink href="/reels" className="nav-link--reels-menu" onClick={onInternalLinkClick} onSelect={close}>
-                  vibe check
+                  doomscroll
                 </NavLink>
               </>
             )}

@@ -92,8 +92,8 @@ textarea:focus-visible,
   z-index: 2000;
   padding: 8px 14px;
   border-radius: 6px;
-  background: var(--green-bright, #64ffda);
-  color: #0a192f;
+  background: var(--green-bright, #f6821f);
+  color: #1a1a16;
   font-weight: 600;
   transform: translateY(-150%);
   transition: transform 0.15s ease;
@@ -174,20 +174,20 @@ textarea:focus-visible,
   gap: 7px;
   padding: 5px 13px 5px 10px;
   border-radius: 20px;
-  border: 1px solid rgba(191, 159, 212, 0.6);
-  background: linear-gradient(180deg, #34507f 0%, #263d66 100%);
+  border: 1px solid rgba(246, 130, 31, 0.6);
+  background: linear-gradient(180deg, #2d2c22 0%, #22221b 100%);
   color: var(--white);
   font-family: "NTR", sans-serif;
   font-size: 13px;
   letter-spacing: 0.9px;
   text-transform: uppercase;
   text-decoration: none;
-  box-shadow: 0 6px 18px rgba(2, 12, 27, 0.5), inset 0 1px 0 rgba(204, 214, 246, 0.14);
+  box-shadow: 0 6px 18px rgba(17, 17, 14, 0.5), inset 0 1px 0 rgba(236, 230, 210, 0.14);
   transition: border-color 0.2s, color 0.2s, opacity 0.3s ease;
 }
 .reels-pill:hover,
 .reels-pill:focus-visible {
-  border-color: rgba(232, 216, 244, 0.85);
+  border-color: rgba(251, 215, 163, 0.85);
   color: #ffffff;
 }
 .reels-pill--dim { opacity: 0.45; }
@@ -197,7 +197,7 @@ textarea:focus-visible,
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: linear-gradient(45deg, #feda75, #d62976, #4f5bd5);
+  background: linear-gradient(45deg, #fbad41, #f6821f, #6f7f34);
   flex-shrink: 0;
 }
 /* Below the desktop breakpoint the navbar collapses to a menu and the pill

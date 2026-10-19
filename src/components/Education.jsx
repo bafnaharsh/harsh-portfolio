@@ -16,7 +16,7 @@ const Education = () => {
   return (
     <div id="education">
       <div className="section-header">
-        <h2 className="section-title">/ education</h2>
+        <h2 className="section-title">/ edu</h2>
       </div>
       <div className="education-list">
         {educationItems.map((item, i) => (

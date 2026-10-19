@@ -107,3 +107,7 @@
     column-count: 1;
   }
 }
+
+@media only screen and (max-width: 768px) {
+  #photography { padding: 60px 0; }
+}

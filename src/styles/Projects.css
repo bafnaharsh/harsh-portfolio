@@ -317,7 +317,7 @@
 
 @media only screen and (max-width: 768px) {
   #projects {
-    padding: 60px 20px;
+    padding: 60px 0;
   }
 
   .projects-carousel-shell {

@@ -73,7 +73,7 @@
 .gallery-card:hover,
 .gallery-card:focus-visible {
   transform: translateY(-3px);
-  box-shadow: 0 10px 24px rgba(2, 12, 27, 0.45);
+  box-shadow: 0 10px 24px rgba(17, 17, 14, 0.45);
 }
 
 .gallery-card:focus-visible {

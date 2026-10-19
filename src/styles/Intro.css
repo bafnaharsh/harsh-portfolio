@@ -166,7 +166,7 @@
   height: min(90vh, 100%);
   background: var(--navy);
   border-radius: 20px;
-  border: 1px solid rgba(100, 255, 218, 0.12);
+  border: 1px solid rgba(246, 130, 31, 0.12);
   overflow: hidden;
 }
 
@@ -175,7 +175,7 @@
   top: 16px;
   right: 16px;
   border: none;
-  background: rgba(10, 25, 47, 0.65);
+  background: rgba(26, 26, 22, 0.65);
   color: var(--lightest-slate);
   width: 40px;
   height: 40px;

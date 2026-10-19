@@ -32,7 +32,7 @@ const HANDLE = profile.name.toLowerCase().replace(/\s+/g, "");
 const LIKES_KEY = "reels:likes";
 // A reel's loop is pure and deterministic, so work them all out once.
 const reelThemes = reels.map((r) => audio.themeFor(r.music));
-const SEEN_KEY = "reels:seen";
+const BROWSE_KEY = "reels:browse";
 
 // --- small helpers ---------------------------------------------------------
 
@@ -379,14 +379,8 @@ const Reels = () => {
   const current = reels[active];
   const theme = reelThemes[active];
 
-  // Mount: remember the feed was seen (index.html only redirects phones here
-  // once per session) and lock the page behind the feed, which scrolls itself.
+  // Mount: lock the page behind the feed, which scrolls itself.
   useEffect(() => {
-    try {
-      sessionStorage.setItem(SEEN_KEY, "1");
-    } catch {
-      /* ignore */
-    }
     const root = document.documentElement;
     const prevOverflow = root.style.overflow;
     root.style.overflow = "hidden";
@@ -600,7 +594,19 @@ const Reels = () => {
       <div className="ig-shell">
         <div className="ig-card">
           <div className="ig-top" inert={sheetOpen}>
-            <Link to="/" className="ig-back" aria-label="Back to the portfolio">
+            <Link
+              to="/"
+              className="ig-back"
+              aria-label="Back to the portfolio"
+              onClick={() => {
+                // index.html leaves a phone on the portfolio for a while after this
+                try {
+                  sessionStorage.setItem(BROWSE_KEY, String(Date.now()));
+                } catch {
+                  /* ignore */
+                }
+              }}
+            >
               <ArrowBackRoundedIcon fontSize={22} />
               <span>Portfolio</span>
             </Link>

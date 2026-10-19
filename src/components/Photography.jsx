@@ -25,7 +25,7 @@ const Photography = () => {
   return (
     <div id="photography">
       <div className="section-header">
-        <h2 className="section-title">/ photography</h2>
+        <h2 className="section-title">/ hobby</h2>
         <Link to="/photography" className="explore-link">
           Explore collection
         </Link>

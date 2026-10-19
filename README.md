@@ -29,7 +29,7 @@ A React + Vite single-page portfolio that is readable by people and by AI agents
 - **Certifications** — pills that open a PDF modal with a copy-to-clipboard shareable link, plus standalone `/certificate/<slug>` routes (and `/cert/<slug>` aliases).
 - **Photography** — a strip on the home page and a full `/photography` gallery, both feeding a lightbox with ← → navigation and Escape-to-close.
 - **Resume** — a `/resume` route with the PDF inline, and a hero button that opens the same PDF in a modal.
-- **Reels** — a phone-first, Instagram-style vertical feed of the portfolio at `/reels` (swipe, double-tap to like, tap to mute; each reel has its own generated loop). Phones open it first; the **vibe check** pill opens it from the page.
+- **Reels** — a phone-first, Instagram-style vertical feed of the portfolio at `/reels` (swipe, double-tap to like, tap to mute; each reel has its own generated loop). Phones open it first; the **doomscroll** pill opens it from the page.
 - **Human / Agent pill** — switches the page to `?view=agent`, the same portfolio data rendered as a markdown document with a *Copy raw Markdown* button.
 - **Real 404 and per-route metadata** — unknown paths return HTTP 404 from `public/404.html`, and title, canonical, OG/Twitter tags and JSON-LD update on every route change.
 - **Hover previews** — small "what does this do" cards on the navbar and hero links, with thumbnails from `public/previews/`.

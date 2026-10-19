@@ -7,7 +7,7 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.json" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0a192f" />
+    <meta name="theme-color" content="#1a1a16" />
 
     <!-- Title, description, canonical, Open Graph, Twitter and Person JSON-LD
          are generated at build time from src/data/portfolio.js by the
@@ -33,19 +33,18 @@
          Load such a page with instant scrolling, and hand smooth scrolling
          back (for nav links) on the visitor's first input. -->
     <script>
-      // Phone-sized screens open the /reels feed first (once per tab session;
-      // its "Portfolio" button returns to this page and never bounces).
-      // Crawlers, link previews, automation and anyone arriving with a hash
-      // or a query get the normal page.
+      // Phone-sized screens open the /reels feed first. Its "Portfolio" button
+      // stamps reels:browse, and for the next 10 minutes a reload stays on this
+      // page. Crawlers, link previews, automation and anyone arriving with a
+      // hash or a query get the normal page.
       (function () {
         try {
           if (location.pathname.replace(/\/+$/, "") !== "") return;
           if (location.search || location.hash) return;
-          if (sessionStorage.getItem("reels:seen")) return;
+          if (Date.now() - Number(sessionStorage.getItem("reels:browse") || 0) < 600000) return;
           if (navigator.webdriver) return;
-          if (/bot|crawl|spider|slurp|lighthouse|headless|preview|facebookexternalhit|whatsapp|telegram|twitterbot|linkedinbot|google|bing|yandex|baidu|duckduck/i.test(navigator.userAgent)) return;
+          if (/bot|crawl|spider|slurp|lighthouse|headless|preview|facebookexternalhit|whatsapp|telegram|twitterbot|linkedinbot|googlebot|bing|yandex|baidu|duckduck/i.test(navigator.userAgent)) return;
           if (!matchMedia("(max-width: 768px)").matches) return;
-          sessionStorage.setItem("reels:seen", "1");
           location.replace("/reels");
         } catch (e) {}
       })();

@@ -39,7 +39,7 @@ const FRAME_MS = 1000 / 60;
 const ALPHA_LEVELS = 64;
 const LEVEL_STYLES = Array.from(
   { length: ALPHA_LEVELS },
-  (_, level) => `rgba(100, 255, 218, ${level / (ALPHA_LEVELS - 1)})`
+  (_, level) => `rgba(251, 173, 65, ${level / (ALPHA_LEVELS - 1)})`
 );
 
 const levelOf = (a) =>

@@ -132,7 +132,7 @@ const Projects = () => {
   return (
     <div id="projects">
             <div className="section-header">
-        <h2 className="section-title">/ software &amp; certifications</h2>
+        <h2 className="section-title">/ showcase</h2>
       </div>
       <div className="project-container">
         <div

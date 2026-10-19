@@ -15,8 +15,8 @@
   --ig-line: rgba(255, 255, 255, 0.15);
   --ig-glass: rgba(255, 255, 255, 0.12);
   --ig-red: #ff3040;
-  --ig-blue: #0095f6;
-  --ig-grad: linear-gradient(45deg, #feda75, #fa7e1e 30%, #d62976 55%, #962fbf 80%, #4f5bd5);
+  --ig-accent: #f6821f;
+  --ig-grad: linear-gradient(45deg, #fbad41, #ff6633 30%, #f6821f 55%, #b8530f 80%, #6f7f34);
   --ig-sheet: #262626;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -192,18 +192,18 @@
 @keyframes ig-drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(12%, 14%) scale(1.15); } }
 
 .ig-reel--intro .ig-bg,
-.ig-reel--outro .ig-bg { background: linear-gradient(150deg, #feda75 0%, #fa7e1e 22%, #d62976 50%, #962fbf 76%, #4f5bd5 100%); }
-.ig-reel--about .ig-bg { background: linear-gradient(160deg, #4f5bd5 0%, #962fbf 55%, #2d0f4a 100%); }
-.ig-reel--job .ig-bg { background: linear-gradient(165deg, #1c1c4d 0%, #0b2a4a 55%, #06131f 100%); }
-.ig-reel--job[data-tone="2"] .ig-bg { background: linear-gradient(165deg, #3a1c71 0%, #4a1942 50%, #140b1e 100%); }
-.ig-reel--project[data-tone="1"] .ig-bg { background: linear-gradient(160deg, #d62976 0%, #962fbf 60%, #3a1265 100%); }
-.ig-reel--project[data-tone="2"] .ig-bg { background: linear-gradient(160deg, #fa7e1e 0%, #d62976 60%, #5a0e38 100%); }
-.ig-reel--project[data-tone="3"] .ig-bg { background: linear-gradient(160deg, #1fa2ff 0%, #4f5bd5 55%, #1b1f57 100%); }
-.ig-reel--project[data-tone="4"] .ig-bg { background: linear-gradient(160deg, #0fb59b 0%, #0f6b7a 55%, #072a36 100%); }
-.ig-reel--project[data-tone="5"] .ig-bg { background: linear-gradient(160deg, #962fbf 0%, #4f5bd5 60%, #141a4a 100%); }
-.ig-reel--skills .ig-bg { background: linear-gradient(170deg, #0d0d12 0%, #1a1030 60%, #000 100%); }
-.ig-reel--certs .ig-bg { background: linear-gradient(160deg, #3a1c71 0%, #d76d77 55%, #ffaf7b 100%); }
-.ig-reel--education .ig-bg { background: linear-gradient(160deg, #2b2b2e 0%, #121214 100%); }
+.ig-reel--outro .ig-bg { background: linear-gradient(150deg, #fbad41 0%, #ff6633 24%, #f6821f 52%, #8a3f10 78%, #231510 100%); }
+.ig-reel--about .ig-bg { background: linear-gradient(160deg, #f6821f 0%, #7a3d14 55%, #1c110c 100%); }
+.ig-reel--job .ig-bg { background: linear-gradient(165deg, #2f4a42 0%, #1d302b 55%, #0d1714 100%); }
+.ig-reel--job[data-tone="2"] .ig-bg { background: linear-gradient(165deg, #4a3a24 0%, #33261a 50%, #14100a 100%); }
+.ig-reel--project[data-tone="1"] .ig-bg { background: linear-gradient(160deg, #f6821f 0%, #b8530f 60%, #3a1d0a 100%); }
+.ig-reel--project[data-tone="2"] .ig-bg { background: linear-gradient(160deg, #fbad41 0%, #e07a1a 60%, #4d2c10 100%); }
+.ig-reel--project[data-tone="3"] .ig-bg { background: linear-gradient(160deg, #8fb8a8 0%, #3f7a6e 55%, #112a26 100%); }
+.ig-reel--project[data-tone="4"] .ig-bg { background: linear-gradient(160deg, #b9c46a 0%, #6f7f34 55%, #1f2610 100%); }
+.ig-reel--project[data-tone="5"] .ig-bg { background: linear-gradient(160deg, #c9806a 0%, #8a4a3a 60%, #2a1612 100%); }
+.ig-reel--skills .ig-bg { background: linear-gradient(170deg, #14130f 0%, #2a2418 60%, #000 100%); }
+.ig-reel--certs .ig-bg { background: linear-gradient(160deg, #3f7a6e 0%, #e3a35a 55%, #f4dcae 100%); }
+.ig-reel--education .ig-bg { background: linear-gradient(160deg, #2a2a24 0%, #121210 100%); }
 .ig-reel--photo .ig-bg { background: #000; }
 
 /* Photos: portrait ones fill the frame; landscape ones sit on a blur of themselves. */
@@ -402,7 +402,7 @@
   padding: 14px 16px;
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.08);
-  border-left: 3px solid #d62976;
+  border-left: 3px solid #f6821f;
 }
 .ig-school-name { margin: 4px 0 2px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
 .ig-school-detail { font-size: 14px; color: rgba(255, 255, 255, 0.9); }
@@ -500,7 +500,7 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.ig-caption-tags { color: #e0e0ff; }
+.ig-caption-tags { color: #f4dcae; }
 .ig-caption-more { color: var(--ig-text-2); }
 
 .ig-audio { display: flex; align-items: center; gap: 7px; font-size: 13px; color: rgba(255, 255, 255, 0.9); overflow: hidden; }
@@ -646,9 +646,9 @@
 .ig-sheet-comment b { font-weight: 600; margin-right: 3px; }
 .ig-sheet-comment { animation: ig-item-in 0.45s var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms + 100ms); }
 @keyframes ig-item-in { from { opacity: 0; transform: translateY(12px); } }
-.ig-link { color: var(--ig-blue); font-weight: 600; }
+.ig-link { color: var(--ig-accent); font-weight: 600; }
 .ig-sheet-foot { display: flex; flex-wrap: wrap; gap: 14px; padding-top: 6px; font-size: 13px; }
-.ig-sheet-foot a { display: inline-flex; align-items: center; gap: 6px; color: var(--ig-blue); font-weight: 600; text-decoration: none; }
+.ig-sheet-foot a { display: inline-flex; align-items: center; gap: 6px; color: var(--ig-accent); font-weight: 600; text-decoration: none; }
 .ig-sheet-body--menu { gap: 0; padding: 6px 0 10px; }
 .ig-sheet-body--menu > * {
   display: flex;

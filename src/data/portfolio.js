@@ -301,7 +301,7 @@ export const portfolio = {
       "Generative AI, multi-agent systems, and production-grade LLM applications.",
     keywords:
       "Harsh Bafna, Machine Learning Engineer, Generative AI, LLM, RAG, Multi-Agent Systems, Vertex AI, Quantiphi, AI Portfolio",
-    themeColor: "#0a192f",
+    themeColor: "#1a1a16",
     worksFor: "Quantiphi",
   },
 };

@@ -25,7 +25,7 @@ const STOP = new Set(["a", "an", "the", "in", "of", "for", "to", "with", "and", 
  */
 export function extractStat(sentences) {
   let best = null;
-  const re = /(\d[\d,]*(?:\.\d+)?)\s?([KMB])?(\+)?\s?(%)?/g;
+  const re = /(?<![\w.,-])(\d[\d,]*(?:\.\d+)?)\s?([KMB])?(\+)?\s?(%)?(?!\w)/g;
   for (const sentence of sentences) {
     for (const m of sentence.matchAll(re)) {
       const raw = m[1].replace(/,/g, "");
@@ -80,7 +80,7 @@ export function buildReels() {
     id: "intro",
     type: "intro",
     section: "hello",
-    music: { style: "anthem", seed: 1, name: "sunrise anthem" },
+    music: { style: "synthwave", seed: 1, name: "sunrise anthem" },
     tone: 0,
     title: profile.name,
     subtitle: profile.role,
@@ -103,20 +103,21 @@ export function buildReels() {
   });
 
   const JOB_MUSIC = [
-    { style: "pulse", seed: 11, name: "deep pulse" },
-    { style: "pulse", seed: 12, name: "trading floor" },
+    { style: "techno", seed: 11, name: "deep pulse" },
+    { style: "house", seed: 12, name: "trading floor" },
   ];
+  // A job or project without its own song cycles through these.
+  const MORE_JOB_STYLES = ["funk", "acid", "dnb"];
   experience.forEach((job, i) => {
     core.push({
       id: `job-${slugify(job.company)}`,
       type: "job",
       section: "experience",
-      music: JOB_MUSIC[i] || { style: "pulse", seed: 20 + i, name: `${job.company.toLowerCase()} pulse` },
+      music: JOB_MUSIC[i] || { style: MORE_JOB_STYLES[i % 3], seed: 20 + i, name: `${job.company.toLowerCase()} loop` },
       tone: i + 1,
       title: job.company,
       subtitle: job.role,
       meta: `${job.start} — ${job.end} · ${job.location}`,
-      link: job.companyUrl,
       stat: extractStat(job.bullets),
       details: job.bullets,
       caption: `pov: you're shipping at ${job.company}`,
@@ -126,18 +127,19 @@ export function buildReels() {
   });
 
   const PROJECT_MUSIC = [
-    { style: "arp", seed: 31, name: "query quest" },
-    { style: "arp", seed: 32, name: "catalog chase" },
-    { style: "win", seed: 33, name: "inbox arcade" },
-    { style: "glitch", seed: 34, name: "water table" },
-    { style: "pulse", seed: 35, name: "ticker tape" },
+    { style: "acid", seed: 31, name: "query quest" },
+    { style: "trap", seed: 32, name: "catalog chase" },
+    { style: "funk", seed: 33, name: "inbox arcade" },
+    { style: "house", seed: 34, name: "water table" },
+    { style: "dnb", seed: 35, name: "ticker tape" },
   ];
+  const MORE_PROJECT_STYLES = ["bossa", "idm", "synthwave"];
   projects.forEach((p, i) => {
     core.push({
       id: `project-${p.slug}`,
       type: "project",
       section: "projects",
-      music: PROJECT_MUSIC[i] || { style: "arp", seed: 40 + i, name: `${p.slug} arp` },
+      music: PROJECT_MUSIC[i] || { style: MORE_PROJECT_STYLES[i % 3], seed: 40 + i, name: `${p.slug} loop` },
       tone: (i % 5) + 1,
       title: p.title,
       subtitle: `built at ${p.company}`,
@@ -154,7 +156,7 @@ export function buildReels() {
     id: "skills",
     type: "skills",
     section: "skills",
-    music: { style: "glitch", seed: 3, name: "stack glitch" },
+    music: { style: "idm", seed: 3, name: "stack glitch" },
     tone: 0,
     title: "the stack",
     groups: skills.map((g) => ({ group: g.group, items: g.items.slice(0, 8) })),
@@ -167,7 +169,7 @@ export function buildReels() {
     id: "certifications",
     type: "certs",
     section: "certifications",
-    music: { style: "win", seed: 4, name: "level up" },
+    music: { style: "chip", seed: 4, name: "level up" },
     tone: 0,
     title: "receipts",
     certs: certifications.map((c) => ({ slug: c.slug, name: c.name, issuer: c.issuer })),
@@ -179,7 +181,7 @@ export function buildReels() {
     id: "education",
     type: "education",
     section: "education",
-    music: { style: "lofi", seed: 5, name: "study hall" },
+    music: { style: "bossa", seed: 5, name: "study hall" },
     tone: 0,
     title: "school arc",
     schools: education,
@@ -192,7 +194,7 @@ export function buildReels() {
     id: "outro",
     type: "outro",
     section: "the end",
-    music: { style: "anthem", seed: 6, name: "credits roll" },
+    music: { style: "orchestra", seed: 6, name: "credits roll" },
     tone: 0,
     title: "you reached the end",
     subtitle: "of the internet (the harsh bafna part)",

@@ -25,7 +25,7 @@ const canHover = () =>
 // and their ratio decides whether the thumbnail is laid out landscape (a page
 // screenshot) or portrait (the résumé page).
 // `chromeUrl` draws a fake browser-tab strip with the URL above the image.
-const HoverPreview = ({ title, detail, hint, note, image, chromeUrl, placement = "bottom", children }) => {
+const HoverPreview = ({ title, detail, hint, note, image, chromeUrl, placement = "bottom", openDelay = OPEN_DELAY, children }) => {
   const rawId = useId();
   const id = `hover-preview-${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const triggerRef = useRef(null);
@@ -49,8 +49,8 @@ const HoverPreview = ({ title, detail, hint, note, image, chromeUrl, placement =
 
   const openLater = useCallback(() => {
     clearTimer();
-    timerRef.current = setTimeout(() => setOpen(true), OPEN_DELAY);
-  }, []);
+    timerRef.current = setTimeout(() => setOpen(true), openDelay);
+  }, [openDelay]);
 
   const position = useCallback(() => {
     const trigger = triggerRef.current;

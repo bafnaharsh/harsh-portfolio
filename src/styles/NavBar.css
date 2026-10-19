@@ -228,3 +228,86 @@
         color: var(--green-bright) !important;
     }
   }
+
+/* ------------------------------------------------------------------ */
+/* Link motion: entrance, hover lift, icon hover animations.            */
+/* Hover glow lives in Glow.css. The global reduced-motion rule in      */
+/* index.css switches all of this off.                                  */
+/* ------------------------------------------------------------------ */
+@keyframes nav-drop {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* "backwards" (not "both"): the final frame must not pin the transform, or
+   the hover lift below could never apply. Re-plays when the mobile menu opens. */
+.navbar .navbar-nav .nav-link {
+  border-radius: 8px;
+  animation: nav-drop 0.55s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: calc(var(--n, 0) * 60ms + 120ms);
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+.navbar .me-auto .nav-link:nth-child(1) { --n: 0; }
+.navbar .me-auto .nav-link:nth-child(2) { --n: 1; }
+.navbar .me-auto .nav-link:nth-child(3) { --n: 2; }
+.navbar .me-auto .nav-link:nth-child(4) { --n: 3; }
+.navbar .me-auto .nav-link:nth-child(5) { --n: 4; }
+.navbar .me-auto .nav-link:nth-child(6) { --n: 5; }
+.navbar .ms-auto .nav-link:nth-child(1) { --n: 5; }
+.navbar .ms-auto .nav-link:nth-child(2) { --n: 6; }
+.navbar .ms-auto .nav-link:nth-child(3) { --n: 7; }
+.navbar .ms-auto .nav-link:nth-child(4) { --n: 8; }
+.navbar .ms-auto .nav-link:nth-child(5) { --n: 9; }
+
+/* Text links just lift a hair on hover; the glow is in Glow.css. */
+@media (hover: hover) {
+  .navbar .me-auto .nav-link:hover { transform: translateY(-1px); }
+}
+
+/* Icon links: each logo plays its own short animation on hover/focus; the
+   preview card opens partway through (see ICON_PREVIEW_DELAY in NavBar.jsx). */
+.nav-icon { border-radius: 10px; }
+.nav-icon .svg-icon {
+  display: block;
+  transition: filter 0.2s ease;
+  transform-origin: 50% 50%;
+}
+.nav-icon:is(:hover, :focus-visible) .svg-icon {
+  filter: drop-shadow(0 0 6px rgba(100, 255, 218, 0.55));
+}
+@media (hover: hover) {
+  /* Claude + ChatGPT: a full spin. */
+  .nav-icon--spin:is(:hover, :focus-visible) .svg-icon { animation: icon-spin 1.3s cubic-bezier(0.45, 0, 0.25, 1); }
+  /* Email: hops and tilts like a letter being posted. */
+  .nav-icon--mail:is(:hover, :focus-visible) .svg-icon { animation: icon-mail 0.5s ease; }
+  /* GitHub: the octocat swings from its tail. */
+  .nav-icon--github:is(:hover, :focus-visible) .svg-icon { transform-origin: 50% 90%; animation: icon-swing 0.5s ease; }
+  /* LinkedIn: flips like a coin and lands. */
+  .nav-icon--linkedin:is(:hover, :focus-visible) .svg-icon { animation: icon-flip 0.5s cubic-bezier(0.5, 0, 0.2, 1); }
+}
+/* a half turn one way, then a quarter back, then home: slow enough to read */
+@keyframes icon-spin {
+  0% { transform: rotate(0); }
+  45% { transform: rotate(180deg); }
+  75% { transform: rotate(90deg); }
+  100% { transform: rotate(0); }
+}
+@keyframes icon-mail {
+  0% { transform: none; }
+  25% { transform: translateY(-4px) rotate(-10deg); }
+  50% { transform: translateY(0) rotate(8deg); }
+  75% { transform: translateY(-2px) rotate(-4deg); }
+  100% { transform: none; }
+}
+@keyframes icon-swing {
+  0% { transform: rotate(0); }
+  20% { transform: rotate(-16deg); }
+  45% { transform: rotate(12deg); }
+  70% { transform: rotate(-6deg); }
+  100% { transform: rotate(0); }
+}
+@keyframes icon-flip {
+  0% { transform: perspective(160px) rotateY(0) scale(1); }
+  50% { transform: perspective(160px) rotateY(180deg) scale(1.2); }
+  100% { transform: perspective(160px) rotateY(360deg) scale(1); }
+}

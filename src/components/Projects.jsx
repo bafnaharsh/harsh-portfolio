@@ -190,7 +190,7 @@ const Projects = () => {
                         <div className="project-company">{project.company}</div>
                       </div>
 
-                      <div className="card-title">{project.title}</div>
+                      <div className="card-title" role="heading" aria-level={3}>{project.title}</div>
                       <div className="card-desc">{project.desc}</div>
                       <div className="card-tech">{project.techStack}</div>
                     </FadeInSection>
@@ -216,15 +216,14 @@ const Projects = () => {
           <div className="projects-carousel-nav">
             <div
               className="projects-carousel-dots"
-              role="tablist"
+              role="group"
               aria-label="Choose slide"
             >
               {Array.from({ length: pageCount }, (_, page) => (
                 <button
                   key={page}
                   type="button"
-                  role="tab"
-                  aria-selected={page === clampedIndex}
+                  aria-current={page === clampedIndex ? "true" : undefined}
                   aria-label={`Go to slide ${page + 1} of ${pageCount}`}
                   className={`projects-carousel-dot${
                     page === clampedIndex ? " projects-carousel-dot--active" : ""
@@ -233,7 +232,7 @@ const Projects = () => {
                 />
               ))}
             </div>
-            <span className="projects-carousel-count">
+            <span className="projects-carousel-count" aria-live="polite">
               {clampedIndex + 1} / {pageCount}
             </span>
           </div>

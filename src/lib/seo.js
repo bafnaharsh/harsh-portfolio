@@ -60,7 +60,7 @@ export function routeMeta(pathname) {
 }
 
 /** schema.org Person — identity facts, safe to ship in the static HTML. */
-export function personJsonLd() {
+function personJsonLd() {
   return {
     "@context": "https://schema.org",
     "@type": "Person",

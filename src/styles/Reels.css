@@ -68,12 +68,6 @@
   pointer-events: none;
 }
 .ig-top > * { pointer-events: auto; }
-.ig-title {
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
-}
 
 .ig-btn {
   display: inline-flex;
@@ -158,6 +152,7 @@
   height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
+  touch-action: pan-y; /* keeps iOS double-tap zoom from racing double-tap-to-like */
   scroll-snap-type: y mandatory;
   scrollbar-width: none;
   user-select: none;
@@ -366,7 +361,8 @@
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
 }
-.ig-marquee .ig-chip { font-size: 12px; padding: 5px 10px; }
+/* 90+ chips animate forever here: a blur behind each one is the page's costliest paint. */
+.ig-marquee .ig-chip { font-size: 12px; padding: 5px 10px; backdrop-filter: none; }
 .ig-marquee-label {
   padding: 0 22px;
   margin-bottom: 5px;
@@ -489,7 +485,6 @@
 .ig-follow:hover { background: rgba(255, 255, 255, 0.15); }
 
 .ig-caption {
-  display: block;
   margin: 0;
   padding: 0;
   border: 0;
@@ -710,7 +705,6 @@
   .ig-rail--outside { display: block; padding-bottom: 10px; }
   .ig-arrows,
   .ig-keys { display: flex; }
-  .ig-title { display: none; }
   .ig-overlay { padding-right: 16px; }
   .ig-stage { padding-left: 24px; padding-right: 24px; }
   .ig-stage--flush { padding-left: 0; padding-right: 0; }
@@ -776,9 +770,6 @@
   .ig-heart-burst,
   .ig-sheet,
   .ig-sheet-comment { animation: none !important; }
-  .ig--live .ig-reel.is-active .ig-bg::before,
-  .ig--live .ig-reel.is-active .ig-bg::after { opacity: 1; }
-  .ig-feed { scroll-behavior: auto; }
 }
 
 /* Text-heavy reels keep clear of the action column on phones. */

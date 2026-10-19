@@ -84,11 +84,17 @@ export const createParticles = (data) => {
   return particles;
 };
 
-// Sizes the backing store for `size` CSS px at `dpr` and sets up the glyph font.
+// The simulation runs in `size` x `size` units; the canvas shows it PORTRAIT_ZOOM
+// times larger (glyphs included), so the portrait covers more of the hero. The
+// CSS sizes in Intro.css and the pointer mapping in AsciiPortrait.jsx follow it.
+export const PORTRAIT_ZOOM = 1.2;
+
+// Sizes the backing store for the zoomed `size` at `dpr` and sets up the glyph font.
 export const setupCanvas = (canvas, ctx, size, dpr) => {
-  canvas.width = Math.round(size * dpr);
-  canvas.height = Math.round(size * dpr);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const scale = dpr * PORTRAIT_ZOOM;
+  canvas.width = Math.round(size * scale);
+  canvas.height = Math.round(size * scale);
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
   const fontSize = size <= 280 ? 5 : 7;
   ctx.font = `${fontSize}px monospace`;
   ctx.textAlign = "center";

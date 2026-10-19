@@ -19,6 +19,10 @@ const linkedinShot = { src: "/previews/linkedin.webp", width: 560, height: 350 }
 
 const COLLAPSE_ID = "basic-navbar-nav";
 
+// The icon links play a ~0.5s hover animation (NavBar.css); the preview card
+// opens partway through it, so it is hover -> animation -> preview.
+const ICON_PREVIEW_DELAY = 260;
+
 // A menu link. `onSelect` runs after the link's own onClick (even when that
 // handler called preventDefault), which is how the collapsed mobile menu
 // closes whichever link was chosen. A real component (not a bare <a>) so
@@ -161,7 +165,7 @@ const NavBar = ({ sectionLinks = true, brandHref = "/" }) => {
   }, [expanded]);
 
   return (
-    <nav className="navbar navbar-expand-lg fixed-top">
+    <nav className="navbar navbar-expand-lg fixed-top" aria-label="Primary">
       <div className="container">
         <a className="navbar-brand" href={brandHref} onClick={onInternalLinkClick}>
           {profile.name}
@@ -182,13 +186,13 @@ const NavBar = ({ sectionLinks = true, brandHref = "/" }) => {
             {sectionLinks && (
               <>
                 <NavLink href="/#about" onClick={onInternalLinkClick} onSelect={close}>About</NavLink>
-                <NavLink href="/#experience" onClick={onInternalLinkClick} onSelect={close}>Experience</NavLink>
-                <NavLink href="/#projects" onClick={onInternalLinkClick} onSelect={close}>Projects</NavLink>
-                <NavLink href="/#education" onClick={onInternalLinkClick} onSelect={close}>Education</NavLink>
-                <NavLink href="/#photography" onClick={onInternalLinkClick} onSelect={close}>Photography</NavLink>
+                <NavLink href="/#experience" onClick={onInternalLinkClick} onSelect={close}>Work</NavLink>
+                <NavLink href="/#projects" onClick={onInternalLinkClick} onSelect={close}>Showcase</NavLink>
+                <NavLink href="/#education" onClick={onInternalLinkClick} onSelect={close}>Edu</NavLink>
+                <NavLink href="/#photography" onClick={onInternalLinkClick} onSelect={close}>Hobby</NavLink>
                 {/* The floating pill hides below 992px; this is its phone/tablet home. */}
                 <NavLink href="/reels" className="nav-link--reels-menu" onClick={onInternalLinkClick} onSelect={close}>
-                  Doomscroll the portfolio
+                  vibe check
                 </NavLink>
               </>
             )}
@@ -196,13 +200,14 @@ const NavBar = ({ sectionLinks = true, brandHref = "/" }) => {
           <div className="navbar-nav ms-auto">
             {/* Icon-only links: the icons are aria-hidden, so each link
                 needs an explicit accessible name for screen readers. */}
-            <HoverPreview title="Email" detail={emailAddress} hint="opens your mail app" placement="bottom">
-              <NavLink href={links.email} aria-label={`Email ${profile.name}`} onSelect={close}>
+            <HoverPreview title="Email" detail={emailAddress} hint="opens your mail app" placement="bottom" openDelay={ICON_PREVIEW_DELAY}>
+              <NavLink className="nav-icon nav-icon--mail" href={links.email} aria-label={`Email ${profile.name}`} onSelect={close}>
                 <EmailRoundedIcon fontSize={20} />
               </NavLink>
             </HoverPreview>
             <HoverPreview
               title="GitHub"
+              openDelay={ICON_PREVIEW_DELAY}
               detail={prettyUrl(links.github)}
               hint="opens in a new tab"
               image={githubShot}
@@ -210,6 +215,7 @@ const NavBar = ({ sectionLinks = true, brandHref = "/" }) => {
               placement="bottom"
             >
               <NavLink
+                className="nav-icon nav-icon--github"
                 href={links.github}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -221,6 +227,7 @@ const NavBar = ({ sectionLinks = true, brandHref = "/" }) => {
             </HoverPreview>
             <HoverPreview
               title="LinkedIn"
+              openDelay={ICON_PREVIEW_DELAY}
               detail={prettyUrl(links.linkedin)}
               hint="opens in a new tab"
               image={linkedinShot}
@@ -228,6 +235,7 @@ const NavBar = ({ sectionLinks = true, brandHref = "/" }) => {
               placement="bottom"
             >
               <NavLink
+                className="nav-icon nav-icon--linkedin"
                 href={links.linkedin}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -237,8 +245,9 @@ const NavBar = ({ sectionLinks = true, brandHref = "/" }) => {
                 <LinkedInIcon fontSize={21} />
               </NavLink>
             </HoverPreview>
-            <HoverPreview title="Ask Claude" detail={`about ${profile.name}`} hint="opens claude.ai in a new tab" placement="bottom">
+            <HoverPreview title="Ask Claude" detail={`about ${profile.name}`} hint="opens claude.ai in a new tab" placement="bottom" openDelay={ICON_PREVIEW_DELAY}>
               <NavLink
+                className="nav-icon nav-icon--spin"
                 href={askClaudeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -248,8 +257,9 @@ const NavBar = ({ sectionLinks = true, brandHref = "/" }) => {
                 <ClaudeIcon fontSize={19} />
               </NavLink>
             </HoverPreview>
-            <HoverPreview title="Ask ChatGPT" detail={`about ${profile.name}`} hint="opens chatgpt.com in a new tab" placement="bottom">
+            <HoverPreview title="Ask ChatGPT" detail={`about ${profile.name}`} hint="opens chatgpt.com in a new tab" placement="bottom" openDelay={ICON_PREVIEW_DELAY}>
               <NavLink
+                className="nav-icon nav-icon--spin"
                 href={askChatGptUrl}
                 target="_blank"
                 rel="noopener noreferrer"

@@ -1,5 +1,4 @@
 import React, { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import PropTypes from "prop-types";
 import FadeInSection from "./FadeInSection";
 import PdfViewerModal from "./PdfViewerModal";
 import { getCertificateBySlug } from "../data/certificates";
@@ -43,6 +42,7 @@ function TabPanel(props) {
     <div
       role="tabpanel"
       hidden={value !== index}
+      tabIndex={value === index ? 0 : undefined}
       id={isMobile ? `full-width-tabpanel-${index}` : `vertical-tabpanel-${index}`}
       aria-labelledby={isMobile ? `full-width-tab-${index}` : `vertical-tab-${index}`}
     >
@@ -55,12 +55,6 @@ function TabPanel(props) {
   );
 }
 
-TabPanel.propTypes = {
-  children: PropTypes.node,
-  index: PropTypes.any.isRequired,
-  value: PropTypes.any.isRequired,
-  isMobile: PropTypes.bool,
-};
 
 function a11yProps(index, isMobile) {
   if (isMobile) {

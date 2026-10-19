@@ -23,7 +23,7 @@ const Education = () => {
           <FadeInSection key={item.school} delay={(i + 1) * 100 + "ms"}>
             <div className="education-row">
               <div>
-                <div className="education-school">{item.school}</div>
+                <div className="education-school" role="heading" aria-level={3}>{item.school}</div>
                 <div className="education-program">{item.program}</div>
                 <div className="education-detail">{item.detail}</div>
               </div>

@@ -1,0 +1,113 @@
+/* Cursor-following hover glow for buttons and links (src/lib/glow.js sets
+   --mx / --my to the pointer position inside the element). Keep both selector
+   lists in sync with GLOW_SELECTOR.
+
+   Two kinds of target:
+   - Outlined (they have a border): the glow sits inside the box, the base
+     goes darker so the spotlight stands out, and a soft halo sits outside.
+   - Borderless (nav links, brand, Human/Agent, text links): the glow is a free
+     radial that fades to nothing well inside its layer, so no box, pill or
+     border shape ever shows. */
+
+:where(
+  .intro-contact, .joblist-cert-button, .notfound-link, .error-boundary-btn, .pdf-viewer-share-btn,
+  .projects-carousel-btn, .explore-link, .back-button, .cert-back-link,
+  .navbar .nav-link, .navbar-brand
+) {
+  position: relative; /* anchor for the glow layer; any existing position wins */
+}
+
+:is(
+  .intro-contact, .joblist-cert-button, .notfound-link, .error-boundary-btn, .pdf-viewer-share-btn,
+  .projects-carousel-btn, .reels-pill, .back-to-top,
+  .explore-link, .back-button, .cert-back-link, .view-toggle-group, .navbar .nav-link, .navbar-brand
+) {
+  isolation: isolate;
+}
+
+/* ---- outlined targets: glow inside the box ---------------------------------- */
+:is(
+  .intro-contact, .joblist-cert-button, .notfound-link, .error-boundary-btn, .pdf-viewer-share-btn,
+  .projects-carousel-btn, .reels-pill, .back-to-top, .view-toggle-group
+)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    120px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(100, 255, 218, 0.4),
+    rgba(100, 255, 218, 0.12) 45%,
+    transparent 72%
+  );
+  transition: opacity 0.15s ease;
+}
+
+html :is(
+  .intro-contact, .joblist-cert-button, .notfound-link, .error-boundary-btn, .pdf-viewer-share-btn,
+  .projects-carousel-btn, .reels-pill, .back-to-top
+):is(:hover, :focus-visible) {
+  /* The inset layer darkens whatever the button's own background is (a plain
+     background-color could not, several of them are gradients); the second
+     shadow is a soft halo with no ring. */
+  box-shadow: inset 0 0 0 999px rgba(2, 12, 27, 0.55), 0 0 22px rgba(100, 255, 218, 0.26);
+}
+html :is(.intro-contact, .joblist-cert-button):is(:hover, :focus-visible) {
+  background-color: transparent;
+}
+/* The Human/Agent pill keeps its own drop shadow and gets no outer halo: the
+   glow lives strictly inside the pill. */
+html .view-toggle-group:is(:hover, :focus-within) {
+  box-shadow: 0 10px 28px rgba(2, 12, 27, 0.6), 0 0 0 1px rgba(2, 12, 27, 0.6),
+    inset 0 0 0 999px rgba(2, 12, 27, 0.4), inset 0 1px 0 rgba(204, 214, 246, 0.14);
+}
+
+/* ---- borderless targets: free glow, no edge ----------------------------------- */
+:is(.explore-link, .back-button, .cert-back-link, .navbar .nav-link, .navbar-brand)::before {
+  content: "";
+  position: absolute;
+  inset: -56px; /* the circle below (52px) always fades out before reaching this box's edge */
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle 52px at calc(var(--mx, calc(50% - 56px)) + 56px) calc(var(--my, calc(50% - 56px)) + 56px),
+    rgba(100, 255, 218, 0.42),
+    rgba(100, 255, 218, 0.13) 50%,
+    transparent 100%
+  );
+  transition: opacity 0.15s ease;
+}
+
+/* The bar clips the free glow, so it can never bleed out of the navbar; and
+   the glow layers are bigger than their elements, so they must not be able to
+   widen the page (a horizontal scrollbar on phone-width windows). */
+.navbar { overflow: hidden; }
+.App { overflow-x: clip; }
+
+/* ---- shared ------------------------------------------------------------------- */
+html :is(
+  .intro-contact, .joblist-cert-button, .notfound-link, .error-boundary-btn, .pdf-viewer-share-btn,
+  .projects-carousel-btn, .reels-pill, .back-to-top,
+  .explore-link, .back-button, .cert-back-link, .view-toggle-group, .navbar .nav-link, .navbar-brand
+):is(:hover, :focus-visible)::before {
+  opacity: 1;
+  animation: glow-pulse 1.8s ease-in-out 0.25s infinite;
+}
+
+@keyframes glow-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+/* No hover on touch screens: the glow would only stick after a tap. */
+@media (hover: none) {
+  :is(
+    .intro-contact, .joblist-cert-button, .notfound-link, .error-boundary-btn, .pdf-viewer-share-btn,
+    .projects-carousel-btn, .reels-pill, .back-to-top,
+    .explore-link, .back-button, .cert-back-link, .view-toggle-group, .navbar .nav-link, .navbar-brand
+  )::before { display: none; }
+}

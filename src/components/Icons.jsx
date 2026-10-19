@@ -166,16 +166,6 @@ export const FavoriteRoundedIcon = createIcon(
   "FavoriteRoundedIcon"
 );
 
-export const ChatBubbleRoundedIcon = createIcon(
-  <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2" />,
-  "ChatBubbleRoundedIcon"
-);
-
-export const ShareRoundedIcon = createIcon(
-  <path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92" />,
-  "ShareRoundedIcon"
-);
-
 export const KeyboardArrowDownRoundedIcon = createIcon(
   <path d="M8.12 9.29 12 13.17l3.88-3.88c.39-.39 1.02-.39 1.41 0s.39 1.02 0 1.41l-4.59 4.59c-.39.39-1.02.39-1.41 0L6.7 10.7a.996.996 0 0 1 0-1.41c.39-.38 1.03-.39 1.42 0" />,
   "KeyboardArrowDownRoundedIcon"
@@ -194,11 +184,6 @@ export const ChatBubbleOutlineRoundedIcon = createIcon(
 export const SendRoundedIcon = createIcon(
   <path d="m3.4 20.4 17.45-7.48c.81-.35.81-1.49 0-1.84L3.4 3.6c-.66-.29-1.39.2-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91" />,
   "SendRoundedIcon"
-);
-
-export const BookmarkBorderRoundedIcon = createIcon(
-  <path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2m0 15-5-2.18L7 18V6c0-.55.45-1 1-1h8c.55 0 1 .45 1 1z" />,
-  "BookmarkBorderRoundedIcon"
 );
 
 export const MoreHorizRoundedIcon = createIcon(

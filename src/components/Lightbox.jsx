@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { CloseRoundedIcon, ArrowBackIosNewRoundedIcon, ArrowForwardIosRoundedIcon } from "./Icons";
+import { useFocusTrap } from "../hooks/useFocusTrap";
 import "../styles/Lightbox.css";
 
 // Full-screen photo viewer with prev/next navigation. Mirrors PdfViewerModal's
@@ -15,6 +16,8 @@ const Lightbox = ({ photos, index, onClose, onIndex }) => {
   const photo = photos[index];
   const hasMultiple = photos.length > 1;
   const closeRef = useRef(null);
+  const overlayRef = useRef(null);
+  useFocusTrap(overlayRef);
 
   // Dialog focus management: move focus into the overlay on open and restore
   // it to the trigger (the photography card) when the overlay closes.
@@ -53,6 +56,7 @@ const Lightbox = ({ photos, index, onClose, onIndex }) => {
 
   const viewer = (
     <div
+      ref={overlayRef}
       className="lightbox-overlay"
       onClick={onClose}
       role="dialog"

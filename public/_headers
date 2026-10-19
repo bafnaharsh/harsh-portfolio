@@ -14,6 +14,8 @@
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Link: </_md/index.md>; rel="alternate"; type="text/markdown"
   Link: </llms.txt>; rel="alternate"; type="text/plain"
   Link: </.well-known/api-catalog>; rel="api-catalog"

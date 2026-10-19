@@ -142,8 +142,8 @@
 /* ------------------------------------------------------------------ */
 .projects-carousel-btn {
   flex: 0 0 auto;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--lightest-navy);
   border-radius: 50%;
   color: var(--green-bright);
@@ -152,7 +152,12 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease,
+    opacity 0.2s ease;
   position: relative;
   z-index: 2;
 }
@@ -244,7 +249,12 @@
   font-size: 18px;
   color: var(--green-bright);
   text-decoration: none;
-  transition: all 0.25s ease;
+  transition: background-color 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.25s ease,
+    opacity 0.25s ease;
   white-space: nowrap;
   display: flex;
   align-items: center;

@@ -92,9 +92,10 @@ for (const [route, ok] of ROUTES) {
   await page.waitForTimeout(800);
   const q = (sel) => page.locator(sel).count();
 
-  const links = await page.$$eval(".navbar-nav.me-auto .nav-link", (as) => as.map((a) => a.textContent.trim()));
+  const links = await page.$$eval(".navbar-nav.me-auto .nav-link:not(.nav-link--reels-menu)", (as) => as.map((a) => a.textContent.trim()));
   check("Navbar has no Home or Reels link", !links.includes("Home") && !links.includes("Reels"), links.join(","));
-  check("Reels pill reads 'Doomscroll the portfolio'", (await page.textContent(".reels-pill").catch(() => ""))?.trim() === "Doomscroll the portfolio");
+  check("Navbar reads About / Work / Showcase / Edu / Hobby", links.join(",") === "About,Work,Showcase,Edu,Hobby", links.join(","));
+  check("Reels pill reads 'vibe check'", (await page.textContent(".reels-pill").catch(() => ""))?.trim() === "vibe check");
   check("No game mode left", (await q(".robot-game-canvas, .cell-counter")) === 0 && (await page.getByText(/game mode/i).count()) === 0);
   check("Pill has Human and Agent only", (await q(".view-toggle-option")) === 2);
 

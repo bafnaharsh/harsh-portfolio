@@ -4,6 +4,7 @@ import {
   createParticles,
   createPortraitLoop,
   paintStatic,
+  PORTRAIT_ZOOM,
   setupCanvas,
 } from "../assets/asciiSim";
 
@@ -256,7 +257,7 @@ const AsciiPortrait = () => {
 
     const handleMouseMove = (e) => {
       const rect = canvas.getBoundingClientRect();
-      target.pointer(e.clientX - rect.left, e.clientY - rect.top);
+      target.pointer((e.clientX - rect.left) / PORTRAIT_ZOOM, (e.clientY - rect.top) / PORTRAIT_ZOOM);
     };
 
     // Passive and never cancelled: a finger dragged over the portrait still
@@ -264,7 +265,7 @@ const AsciiPortrait = () => {
     const handleTouchMove = (e) => {
       const rect = canvas.getBoundingClientRect();
       const touch = e.touches[0];
-      target.pointer(touch.clientX - rect.left, touch.clientY - rect.top);
+      target.pointer((touch.clientX - rect.left) / PORTRAIT_ZOOM, (touch.clientY - rect.top) / PORTRAIT_ZOOM);
     };
 
     const handleLeave = () => target.leave();
@@ -309,9 +310,11 @@ const AsciiPortrait = () => {
       // switching between worker / main-thread / static paths remounts it.
       key={mode}
       ref={canvasRef}
+      role="img"
+      aria-label="Animated ASCII portrait"
       className="simulation-container"
       style={{
-        ...(size ? { width: `${size}px`, height: `${size}px` } : null),
+        ...(size ? { width: `${size * PORTRAIT_ZOOM}px`, height: `${size * PORTRAIT_ZOOM}px` } : null),
         cursor: reduceMotion ? "default" : "crosshair",
         touchAction: "pan-y pinch-zoom",
       }}

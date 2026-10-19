@@ -23,14 +23,15 @@ import { reels } from "../data/reels";
 import { portfolio, SITE_URL } from "../data/portfolio";
 import { askClaudeUrl, askChatGptUrl } from "../lib/askAi";
 import { useHydrated } from "../hooks/useHydrated";
-import { safeDecode } from "../utils/safeDecode";
+import { useFocusTrap } from "../hooks/useFocusTrap";
 import * as audio from "../lib/reelAudio";
-import { themeFor } from "../lib/reelAudio";
 import "../styles/Reels.css";
 
 const { profile, links } = portfolio;
 const HANDLE = profile.name.toLowerCase().replace(/\s+/g, "");
 const LIKES_KEY = "reels:likes";
+// A reel's loop is pure and deterministic, so work them all out once.
+const reelThemes = reels.map((r) => audio.themeFor(r.music));
 const SEEN_KEY = "reels:seen";
 
 // --- small helpers ---------------------------------------------------------
@@ -88,7 +89,17 @@ const readLikes = () => {
 };
 const subscribeLikes = (onChange) => {
   likeListeners.add(onChange);
-  return () => likeListeners.delete(onChange);
+  // Another tab liked something: re-read storage on the next snapshot.
+  const onStorage = (e) => {
+    if (e.key !== LIKES_KEY) return;
+    likesCache = null;
+    onChange();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    likeListeners.delete(onChange);
+    window.removeEventListener("storage", onStorage);
+  };
 };
 const setLike = (id, force) => {
   const prev = readLikes();
@@ -116,9 +127,14 @@ function CountUp({ stat, active, reduced }) {
       if (t < 1) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      setAnimated(null);
+    };
   }, [active, reduced, stat.value]);
-  const value = active && !reduced && animated != null ? animated : stat.value;
+  // While the reel is active the number starts at 0 (so a revisit never flashes
+  // the end result first); otherwise the final value is what shows.
+  const value = active && !reduced ? animated ?? 0 : stat.value;
   return (
     <div className="ig-stat anim anim--pop" style={stagger(2)}>
       <span className="ig-stat-value">{formatStat(stat, value)}</span>
@@ -334,6 +350,20 @@ const Reels = () => {
   const [hearts, setHearts] = useState([]);
   const [sheet, setSheet] = useState(null); // { kind: "comments" | "more", index }
   const [toast, setToast] = useState(null); // { text, seq }
+  const sheetOpen = sheet !== null;
+  const sheetRef = useRef(null);
+  useFocusTrap(sheetRef, sheetOpen);
+  const sheetOpener = useRef(null);
+  const openSheet = useCallback((next) => {
+    sheetOpener.current = document.activeElement;
+    setSheet(next);
+  }, []);
+  // Hand focus back to whatever opened the sheet once it closes.
+  useEffect(() => {
+    if (!sheetOpen) return undefined;
+    const opener = sheetOpener;
+    return () => opener.current?.focus?.({ preventScroll: true });
+  }, [sheetOpen]);
   const [flash, setFlash] = useState(null); // { kind: "on" | "muted", seq }
 
   // Animations only switch on after hydration, so the pre-rendered HTML (and
@@ -347,7 +377,7 @@ const Reels = () => {
 
   const total = reels.length;
   const current = reels[active];
-  const theme = themeFor(current.music);
+  const theme = reelThemes[active];
 
   // Mount: remember the feed was seen (index.html only redirects phones here
   // once per session) and lock the page behind the feed, which scrolls itself.
@@ -365,8 +395,12 @@ const Reels = () => {
     // Sound is on by default, but browsers only allow it after a gesture: the
     // first tap, click or key press anywhere starts the music.
     const unlockEvents = ["pointerup", "touchend", "keydown", "click"];
-    const onGesture = () => {
-      if (audio.soundState() !== "blocked") return;
+    // Only a real gesture can start audio: Chrome does not count modifier-only
+    // keys, Escape or Ctrl/Cmd/Alt shortcuts (Ctrl+C...) as user activation.
+    const NOT_ACTIVATION = ["Control", "Shift", "Alt", "Meta", "Escape"];
+    const onGesture = (event) => {
+      if (!event.isTrusted || audio.soundState() !== "blocked") return;
+      if (event.type === "keydown" && (event.ctrlKey || event.metaKey || event.altKey || NOT_ACTIVATION.includes(event.key))) return;
       unlockGesture.current = performance.now();
       audio.unlock();
     };
@@ -409,14 +443,14 @@ const Reels = () => {
     audio.play(reels[active].music);
   }, [active]);
 
-  // Deep links: /reels#project-... opens on that reel; the URL follows along.
-  useEffect(() => {
-    const id = safeDecode(window.location.hash.slice(1));
-    const el = id && document.getElementById(id);
-    if (el && feedRef.current) feedRef.current.scrollTop = el.offsetTop;
-  }, []);
+  // Deep links: App.jsx scrolls /reels#<id> to that reel (it scrolls any #id into
+  // view); here the URL just follows the active reel.
+  const leftFirstReel = useRef(false);
   useEffect(() => {
     if (!live) return;
+    if (active !== 0) leftFirstReel.current = true;
+    // Until the observer has caught up with a deep link, reel 0 is only the default.
+    if (active === 0 && !leftFirstReel.current && window.location.hash) return;
     const hash = active === 0 ? "" : `#${reels[active].id}`;
     if (window.location.hash !== hash) {
       window.history.replaceState(window.history.state, "", `${window.location.pathname}${hash}`);
@@ -516,8 +550,8 @@ const Reels = () => {
       }
       await navigator.clipboard.writeText(url);
       showToast("Link copied");
-    } catch {
-      /* share sheet dismissed */
+    } catch (error) {
+      if (error?.name !== "AbortError") showToast("Couldn't copy link");
     }
   };
 
@@ -526,6 +560,7 @@ const Reels = () => {
   useEffect(() => {
     const onKey = (e) => {
       if (e.target.closest?.("input, textarea, select")) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === "Escape") {
         if (sheet) setSheet(null);
         else navigate("/");
@@ -538,33 +573,33 @@ const Reels = () => {
       } else if (["ArrowUp", "PageUp", "k"].includes(e.key)) {
         e.preventDefault();
         goTo(active - 1);
-      } else if (e.key === "l") {
+      } else if (e.key === "l" && !e.repeat) {
         setLike(reels[active].id);
-      } else if (e.key === "c") {
-        setSheet({ kind: "comments", index: active });
-      } else if (e.key === "m" || e.key === "M") {
+      } else if (e.key === "c" && !e.repeat) {
+        openSheet({ kind: "comments", index: active });
+      } else if ((e.key === "m" || e.key === "M") && !e.repeat) {
         toggleMute();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, goTo, navigate, sheet, toggleMute]);
+  }, [active, goTo, navigate, openSheet, sheet, toggleMute]);
 
   const sheetReel = sheet ? reels[sheet.index] : null;
   const railProps = (reel, i) => ({
     reel,
     liked: !!likes[reel.id],
     onLike: () => setLike(reel.id),
-    onComments: () => setSheet({ kind: "comments", index: i }),
+    onComments: () => openSheet({ kind: "comments", index: i }),
     onShare: () => share(reel),
-    onMore: () => setSheet({ kind: "more", index: i }),
+    onMore: () => openSheet({ kind: "more", index: i }),
   });
 
   return (
     <div className={`ig${live ? " ig--live" : ""}`}>
       <div className="ig-shell">
         <div className="ig-card">
-          <div className="ig-top">
+          <div className="ig-top" inert={sheetOpen}>
             <Link to="/" className="ig-back" aria-label="Back to the portfolio">
               <ArrowBackRoundedIcon fontSize={22} />
               <span>Portfolio</span>
@@ -583,7 +618,7 @@ const Reels = () => {
             </div>
           </div>
 
-          <div className="ig-feed" ref={feedRef} onScroll={cancelPendingTap} aria-label={`${profile.name}, as reels`}>
+          <div className="ig-feed" ref={feedRef} inert={sheetOpen} onScroll={cancelPendingTap} aria-label={`${profile.name}, as reels`}>
             {reels.map((reel, i) => (
               <section
                 key={reel.id}
@@ -626,7 +661,7 @@ const Reels = () => {
                         Follow
                       </a>
                     </div>
-                    <button type="button" className="ig-caption" onClick={() => setSheet({ kind: "comments", index: i })}>
+                    <button type="button" className="ig-caption" onClick={() => openSheet({ kind: "comments", index: i })}>
                       <span className="ig-caption-text">{reel.caption}</span>{" "}
                       <span className="ig-caption-tags">{reel.tags.join(" ")}</span>
                       <span className="ig-caption-more"> more</span>
@@ -635,7 +670,7 @@ const Reels = () => {
                       <MusicNoteRoundedIcon fontSize={13} />
                       <span className="ig-audio-track">
                         {[0, 1].map((copy) => {
-                          const t = themeFor(reel.music);
+                          const t = reelThemes[i];
                           return (
                             <span key={copy} aria-hidden={copy === 1 ? "true" : undefined}>
                               {HANDLE} · Original audio — {t.name} · {t.key} · {t.bpm} bpm ·{" "}
@@ -671,6 +706,7 @@ const Reels = () => {
           {sheetReel && (
             <div className="ig-sheet-backdrop" onClick={() => setSheet(null)}>
               <div
+                ref={sheetRef}
                 className="ig-sheet"
                 role="dialog"
                 aria-modal="true"
@@ -738,12 +774,12 @@ const Reels = () => {
           )}
         </div>
 
-        <div className="ig-rail ig-rail--outside">
+        <div className="ig-rail ig-rail--outside" inert={sheetOpen}>
           <Rail {...railProps(current, active)} />
         </div>
       </div>
 
-      <div className="ig-arrows">
+      <div className="ig-arrows" inert={sheetOpen}>
         <button type="button" className="ig-btn ig-btn--solid" aria-label="Previous reel" onClick={() => goTo(active - 1)} disabled={active === 0}>
           <KeyboardArrowUpRoundedIcon fontSize={28} />
         </button>

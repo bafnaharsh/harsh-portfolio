@@ -18,11 +18,11 @@
     "dev": "vite",
     "build": "vite build && vite build --ssr src/entry-server.jsx --outDir dist-ssr && node scripts/prerender.mjs && node scripts/generate-agent-assets.mjs",
     "verify": "node scripts/verify.mjs",
+    "test": "node --test",
     "lint": "eslint .",
     "preview": "vite preview"
   },
   "dependencies": {
-    "prop-types": "^15.8.1",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "react-markdown": "^10.1.0",

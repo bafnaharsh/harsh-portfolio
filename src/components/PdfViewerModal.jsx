@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CloseRoundedIcon, ContentCopyRoundedIcon, CheckRoundedIcon, LinkRoundedIcon } from "./Icons";
+import { useFocusTrap } from "../hooks/useFocusTrap";
 import "../styles/PdfViewerModal.css";
 
 // Reusable full-screen PDF viewer overlay, used for the resume and for
@@ -17,6 +18,8 @@ import "../styles/PdfViewerModal.css";
 const PdfViewerModal = ({ title, src, onClose, shareUrl }) => {
   const [copied, setCopied] = useState(false);
   const closeRef = useRef(null);
+  const overlayRef = useRef(null);
+  useFocusTrap(overlayRef);
 
   // Dialog focus management: move focus into the dialog on open and hand it
   // back to whatever was focused before when the dialog goes away.
@@ -69,6 +72,7 @@ const PdfViewerModal = ({ title, src, onClose, shareUrl }) => {
 
   const viewer = (
     <div
+      ref={overlayRef}
       className="pdf-viewer-overlay"
       onClick={onClose}
       role="dialog"
@@ -102,7 +106,6 @@ const PdfViewerModal = ({ title, src, onClose, shareUrl }) => {
               type="button"
               className="pdf-viewer-share-btn"
               onClick={handleCopy}
-              aria-label="Copy shareable link"
             >
               {copied ? (
                 <CheckRoundedIcon fontSize={16} />
@@ -110,7 +113,9 @@ const PdfViewerModal = ({ title, src, onClose, shareUrl }) => {
                 <ContentCopyRoundedIcon fontSize={16} />
               )}
               {copied ? "Copied!" : "Copy"}
+              <span className="sr-only"> shareable link</span>
             </button>
+            <span className="sr-only" role="status">{copied ? "Link copied" : ""}</span>
           </div>
         )}
 

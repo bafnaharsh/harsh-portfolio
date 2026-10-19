@@ -20,22 +20,23 @@
 /* Portrait canvas box for the pre-rendered HTML, before React knows the
    viewport (it then sets the same size inline). Mirrors calculateSize() in
    src/components/AsciiPortrait.jsx: 400px, 280px at <=768px, 220px at <=480px. */
+/* simulation size x PORTRAIT_ZOOM (1.2, asciiSim.js) */
 .simulation-container {
-  width: 400px;
-  height: 400px;
+  width: 480px;
+  height: 480px;
 }
 
 @media (max-width: 768px) {
   .simulation-container {
-    width: 280px;
-    height: 280px;
+    width: 336px;
+    height: 336px;
   }
 }
 
 @media (max-width: 480px) {
   .simulation-container {
-    width: 220px;
-    height: 220px;
+    width: 264px;
+    height: 264px;
   }
 }
 
@@ -133,7 +134,12 @@
   cursor: pointer;
   border: 1px solid var(--green-bright);
   border-radius: 4px;
-  transition: all 0.25s cubic-bezier(0.645, 0.045, 0.355, 1);
+  transition: background-color 0.25s cubic-bezier(0.645, 0.045, 0.355, 1),
+    color 0.25s cubic-bezier(0.645, 0.045, 0.355, 1),
+    border-color 0.25s cubic-bezier(0.645, 0.045, 0.355, 1),
+    box-shadow 0.25s cubic-bezier(0.645, 0.045, 0.355, 1),
+    transform 0.25s cubic-bezier(0.645, 0.045, 0.355, 1),
+    opacity 0.25s cubic-bezier(0.645, 0.045, 0.355, 1);
   background: transparent;
   color: var(--green-bright);
 }

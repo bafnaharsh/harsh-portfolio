@@ -4,8 +4,12 @@ import "./index.css";
 import App from "./App";
 import { BrowserRouter } from "react-router-dom";
 import { prerenderPathFor } from "./lib/prerender";
+import { installGlow } from "./lib/glow";
+import "./styles/Glow.css";
 
 const container = document.getElementById("root");
+
+installGlow();
 
 const app = (
   <React.StrictMode>

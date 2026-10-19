@@ -65,9 +65,9 @@
   width: fit-content;
   margin-top: 4px;
   padding: 8px 14px;
-  border: 1px solid rgba(246, 130, 31, 0.35);
+  border: 1px solid rgba(100, 255, 218, 0.35);
   border-radius: 999px;
-  background: rgba(246, 130, 31, 0.08);
+  background: rgba(100, 255, 218, 0.08);
   color: var(--green-bright);
   font-family: "NTR", sans-serif;
   font-size: 14px;
@@ -79,7 +79,7 @@
 
 .joblist-cert-button:hover {
   transform: translateY(-1px);
-  background: rgba(246, 130, 31, 0.16);
+  background: rgba(100, 255, 218, 0.16);
   border-color: var(--green-bright);
   color: var(--lightest-slate);
 }
@@ -200,7 +200,7 @@
 /* Hover is deliberately a weaker wash than the selected block (--green-tint)
    so the two never read as the same state. */
 .joblist-tab:hover {
-  background-color: rgba(246, 130, 31, 0.05);
+  background-color: rgba(100, 255, 218, 0.05);
 }
 
 .joblist-tab:focus {

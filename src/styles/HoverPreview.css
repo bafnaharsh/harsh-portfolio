@@ -12,12 +12,12 @@
   width: max-content;
   max-width: 260px;
   padding: 9px 12px;
-  border: 1px solid rgba(246, 130, 31, 0.25);
+  border: 1px solid rgba(100, 255, 218, 0.25);
   border-radius: 10px;
-  background: rgba(26, 26, 22, 0.92);
+  background: rgba(10, 25, 47, 0.92);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 10px 30px -15px rgba(17, 17, 14, 0.9);
+  box-shadow: 0 10px 30px -15px rgba(2, 12, 27, 0.9);
   font-family: "NTR", sans-serif;
   font-weight: 400;
   line-height: 1.35;
@@ -78,9 +78,9 @@
   overflow: hidden;
   width: 288px;
   max-width: 100%;
-  border: 1px solid rgba(246, 130, 31, 0.25);
+  border: 1px solid rgba(100, 255, 218, 0.25);
   border-radius: 7px;
-  background: rgba(17, 17, 14, 0.6);
+  background: rgba(2, 12, 27, 0.6);
 }
 
 /* The résumé page is portrait — narrower and centred inside the card. */
@@ -104,8 +104,8 @@
   width: 100%;
   height: 18px;
   padding: 0 7px;
-  border-bottom: 1px solid rgba(246, 130, 31, 0.18);
-  background: rgba(36, 36, 30, 0.95);
+  border-bottom: 1px solid rgba(100, 255, 218, 0.18);
+  background: rgba(23, 42, 69, 0.95);
   overflow: hidden;
 }
 
@@ -115,16 +115,16 @@
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: rgba(162, 158, 136, 0.75);
+  background: rgba(136, 146, 176, 0.75);
   box-shadow:
-    6px 0 0 rgba(162, 158, 136, 0.75),
-    12px 0 0 rgba(162, 158, 136, 0.75);
+    6px 0 0 rgba(136, 146, 176, 0.75),
+    12px 0 0 rgba(136, 146, 176, 0.75);
 }
 
 .hover-preview-url {
   flex: 1 1 auto;
   margin-left: 6px;
-  color: var(--slate, #a29e88);
+  color: var(--slate, #8892b0);
   font-size: 10px;
   line-height: 18px;
   letter-spacing: 0.01em;
@@ -134,21 +134,21 @@
 }
 
 .hover-preview-title {
-  color: var(--green-bright, #f6821f);
+  color: var(--green-bright, #64ffda);
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.02em;
 }
 
 .hover-preview-detail {
-  color: var(--light-slate, #c9c4ad);
+  color: var(--light-slate, #a8b2d1);
   font-size: 13px;
   word-break: break-word;
 }
 
 .hover-preview-hint,
 .hover-preview-note {
-  color: var(--slate, #a29e88);
+  color: var(--slate, #8892b0);
   font-size: 12px;
   word-break: break-word;
 }
@@ -166,8 +166,8 @@
   width: 8px;
   height: 8px;
   margin-left: -4px;
-  background: rgba(26, 26, 22, 0.92);
-  border: 1px solid rgba(246, 130, 31, 0.25);
+  background: rgba(10, 25, 47, 0.92);
+  border: 1px solid rgba(100, 255, 218, 0.25);
   transform: rotate(45deg);
 }
 

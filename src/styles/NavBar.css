@@ -80,7 +80,7 @@
 }
 
 .nav-link:focus-visible {
-  box-shadow: 0 0 0 0.25rem rgba(246, 130, 31, 0.25);
+  box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
 }
 
 .navbar-collapse {
@@ -273,7 +273,7 @@
   transform-origin: 50% 50%;
 }
 .nav-icon:is(:hover, :focus-visible) .svg-icon {
-  filter: drop-shadow(0 0 6px rgba(246, 130, 31, 0.55));
+  filter: drop-shadow(0 0 6px rgba(100, 255, 218, 0.55));
 }
 @media (hover: hover) {
   /* Claude + ChatGPT: a full spin. */

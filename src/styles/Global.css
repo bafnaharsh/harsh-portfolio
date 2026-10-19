@@ -1,19 +1,13 @@
 :root {
-  --dark-navy: #11110e;
-  --navy: #1a1a16;
-  --light-navy: #24241e;
-  --lightest-navy: #38382d;
-  --navy-shadow: rgba(17, 17, 14, 0.7);
-  --slate: #a29e88;
-  --light-slate: #c9c4ad;
-  --lightest-slate: #ece6d2;
-  --white: #f8f3e2;
-  --green-bright: #f6821f;
-  --green-tint: rgba(246, 130, 31, 0.1);
-  --spark: #fbad41; /* citron: selection and tiny accents only */
-}
-
-::selection {
-  background: var(--spark);
-  color: var(--navy);
+  --dark-navy: #020c1b;
+  --navy: #0a192f;
+  --light-navy: #112240;
+  --lightest-navy: #233554;
+  --navy-shadow: rgba(2, 12, 27, 0.7);
+  --slate: #8892b0;
+  --light-slate: #a8b2d1;
+  --lightest-slate: #ccd6f6;
+  --white: #e6f1ff;
+  --green-bright: #64ffda;
+  --green-tint: rgba(100, 255, 218, 0.1);
 }

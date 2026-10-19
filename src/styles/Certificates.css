@@ -76,7 +76,7 @@
   background-color: var(--green-tint);
   color: var(--green-bright);
   transform: translateY(-3px);
-  box-shadow: 0 6px 16px rgba(17, 17, 14, 0.4);
+  box-shadow: 0 6px 16px rgba(2, 12, 27, 0.4);
   outline: none;
 }
 
@@ -173,7 +173,7 @@
   min-height: 600px;
   border-radius: 16px;
   overflow: hidden;
-  border: 1px solid rgba(246, 130, 31, 0.12);
+  border: 1px solid rgba(100, 255, 218, 0.12);
   background: var(--navy);
   box-shadow: 0 4px 8px 0 rgb(0 0 0 / 20%), 0 6px 20px 0 rgb(0 0 0 / 19%);
 }

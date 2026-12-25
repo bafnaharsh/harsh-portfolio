@@ -75,7 +75,7 @@
   border-radius: 999px;
   background: transparent;
   color: var(--light-slate);
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   font-size: 13px;
   letter-spacing: 1px;
   text-transform: uppercase;

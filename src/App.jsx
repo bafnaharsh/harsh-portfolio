@@ -1,53 +1,18 @@
-import React, { Suspense, lazy, useEffect } from "react";
-import Intro from "./components/Intro";
-import Experience from "./components/Experience";
-import About from "./components/About";
-import Projects from "./components/Projects";
-import Education from "./components/Education";
-import Photography from "./components/Photography";
-import Credits from "./components/Credits";
+import React, { createElement, useLayoutEffect } from "react";
 import NavBar from "./components/NavBar";
 import ErrorBoundary from "./components/ErrorBoundary";
 import ScrollProgress from "./components/ScrollProgress";
 import BackToTop from "./components/BackToTop";
 import ViewModeToggle from "./components/ViewModeToggle";
+import ReelsPill from "./components/ReelsPill";
 import { useViewMode } from "./hooks/useViewMode";
 import { useRouteMeta } from "./hooks/useRouteMeta";
-import { useScrollDim } from "./hooks/useScrollDim";
-import { Link, Routes, Route, useLocation } from "react-router-dom";
+import { useLocation } from "./lib/routing";
+import { matchPage } from "./pages";
 import { scrollToInstantly, withInstantScroll } from "./utils/instantScroll";
 import { safeDecode } from "./utils/safeDecode";
 import "./App.css";
 import "./styles/Global.css";
-
-// Route-level pages are code-split so they never weigh down the initial
-// homepage bundle.
-// it can reliably manage its own show/hide via the `active` prop.
-const PhotographyGallery = lazy(() => import("./components/PhotographyGallery"));
-const CertificateViewer = lazy(() => import("./components/CertificateViewer"));
-const ResumeViewer = lazy(() => import("./components/ResumeViewer"));
-const NotFound = lazy(() => import("./components/NotFound"));
-// The /reels feed is full-screen with its own controls, so it is not a
-// "known route": no navbar, scroll progress or view toggle there.
-const Reels = lazy(() => import("./components/Reels"));
-// Agent (markdown) view — only loaded when ?view=agent is present.
-const AgentView = lazy(() => import("./components/AgentView"));
-
-// Route paths that actually render content (as opposed to falling through to
-// the catch-all 404). Used to decide whether the navbar chrome, which
-// only makes sense on real pages, should render at all. A trailing slash is
-// ignored, as react-router and the pre-rendered page lookup ignore it, so
-// /photography/ hydrates the same markup as /photography.
-const isKnownRoute = (rawPathname) => {
-  const pathname = rawPathname.replace(/\/+$/, "") || "/";
-  return (
-    pathname === "/" ||
-    pathname === "/photography" ||
-    pathname === "/resume" ||
-    pathname.startsWith("/certificate/") ||
-    pathname.startsWith("/cert/")
-  );
-};
 
 // The pre-rendered page is readable (and scrollable) before the JavaScript
 // arrives. A visitor who has already scrolled a freshly opened page by the
@@ -61,128 +26,92 @@ const scrolledBeforeHydration = () => {
 };
 
 function App() {
-  const { pathname, hash } = useLocation();
-  // Fixed controls step back while the visitor reads down the page.
-  const dim = useScrollDim();
-  const knownRoute = isKnownRoute(pathname);
-  const { view, setView, isAgent } = useViewMode();
+  const location = useLocation();
+  const { pathname } = location;
+  const { view, setView } = useViewMode();
+  const { page, known, isAgent, slug } = matchPage(location);
   // The floating Reels pill lives on the homepage only (the other pages have
   // their own back button and heading where it would sit) and only at desktop
   // widths; phones and tablets reach Reels from the menu instead.
   const showReelsPill = pathname === "/" && !isAgent;
 
-  const ContentRoot = isAgent && knownRoute ? "div" : "main";
+  // AgentView renders its own <main>, so only the human view gets one here.
+  const ContentRoot = isAgent ? "div" : "main";
 
   useRouteMeta(pathname);
 
-  // On a route change (or first load) start at the top - instantly, since the
+  // Back and Forward return to where the visitor was. Any other route change (or
+  // first load, or switch of view) starts at the top - instantly, since the
   // smooth root would otherwise animate the new page up from the old offset.
   // If the URL carries a #section (deep link, certificate "back" link, nav
-  // link from another route) land on it instead, once the lazily rendered
-  // page actually contains it — and once more after the web fonts swap in,
-  // which shrinks the sections above by ~90px (unless the visitor has already
-  // scrolled away from where we put them).
-  useEffect(() => {
-    const id = hash ? safeDecode(hash.slice(1)) : "";
-    let frame = 0;
-    let tries = 0;
-    let target = null;
+  // link from another route) land on it instead, and once more if the web font
+  // swapping in moved it (unless the visitor has already scrolled away).
+  // A layout effect, so the new page is never painted at the old offset first.
+  useLayoutEffect(() => {
+    const id = safeDecode(window.location.hash.slice(1));
+    const target = id ? document.getElementById(id) : null;
+    const keepPlace = firstLoad && scrolledBeforeHydration();
+    // The link that was followed went away with its page: keyboard and screen
+    // reader users carry on from the new content, not from the top of the tab.
+    if (!firstLoad && document.activeElement === document.body) {
+      document.getElementById("content").focus({ preventScroll: true });
+    }
+    firstLoad = false;
+    // (Not on /reels: the feed scrolls inside itself, and its #reel says where.)
+    if (location.y != null && known) {
+      scrollToInstantly(location.y);
+      return undefined;
+    }
+    if (!target) {
+      if (!keepPlace) scrollToInstantly(0);
+      return undefined;
+    }
+
     let landedAt = -1;
     let visitorScrolled = false;
     const snap = () => {
       withInstantScroll(() => target.scrollIntoView({ block: "start" }));
       landedAt = window.scrollY;
     };
-    // Re-snap only if nobody has scrolled since we landed. The browser's own
-    // scroll anchoring also moves scrollY when the fonts swap in above the
-    // target (the pre-rendered page can hydrate before they arrive), so a
-    // visitor scrolling is told apart by their input, not by the offset alone.
+    // The browser's own scroll anchoring also moves scrollY when the font swaps
+    // in above the target, so a visitor scrolling is told apart by their input,
+    // not by the offset alone.
     const INPUT = ["wheel", "touchmove", "keydown", "pointerdown"];
     const onInput = () => {
       visitorScrolled = true;
     };
+    let active = true;
     const realign = () => {
-      if (target && (!visitorScrolled || Math.abs(window.scrollY - landedAt) < 2)) snap();
+      if (active && (!visitorScrolled || Math.abs(window.scrollY - landedAt) < 2)) snap();
     };
     const fonts = document.fonts;
-    const land = () => {
-      target = id ? document.getElementById(id) : null;
-      if (target) {
-        snap();
-        INPUT.forEach((type) => window.addEventListener(type, onInput, { capture: true, passive: true }));
-        fonts?.ready.then(realign);
-        fonts?.addEventListener?.("loadingdone", realign);
-      } else if (id && tries++ < 60) {
-        frame = requestAnimationFrame(land); // up to ~1s for Suspense
-      } else if (!(firstLoad && scrolledBeforeHydration())) {
-        scrollToInstantly(0);
-      }
-    };
-    land();
-    firstLoad = false;
+    snap();
+    INPUT.forEach((type) => window.addEventListener(type, onInput, { capture: true, passive: true }));
+    fonts?.ready.then(realign);
+    fonts?.addEventListener?.("loadingdone", realign);
     return () => {
-      target = null;
-      cancelAnimationFrame(frame);
+      active = false;
       fonts?.removeEventListener?.("loadingdone", realign);
       INPUT.forEach((type) => window.removeEventListener(type, onInput, { capture: true }));
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- route changes only
-  }, [pathname]);
+  }, [location, known]);
 
   return (
     <div className="App">
       <a className="skip-link" href="#content">Skip to content</a>
-      {knownRoute && <ScrollProgress />}
+      {known && <ScrollProgress />}
       {/* The agent view is a single document: no section links to the human page. */}
-      {knownRoute && (
-        <NavBar sectionLinks={!isAgent} brandHref={isAgent ? "/?view=agent" : "/"} />
-      )}
+      {known && <NavBar sectionLinks={!isAgent} brandHref={isAgent ? "/?view=agent" : "/"} />}
       {/* Reels: the same portfolio as a swipeable feed. Human view only. */}
-      {showReelsPill && (
-        <aside className="reels-shortcut" aria-label="Shortcut">
-          <Link to="/reels" className={`reels-pill${dim ? " reels-pill--dim" : ""}`}>
-            <span className="reels-pill-dot" aria-hidden="true" />
-            doomscroll
-          </Link>
-        </aside>
-      )}
-      {/* AgentView renders its own <main>, so only the human view gets one here. */}
+      {showReelsPill && <ReelsPill />}
       <ContentRoot id="content" tabIndex={-1}>
         <ErrorBoundary>
-          <Suspense fallback={null}>
-            {isAgent && knownRoute ? (
-              <AgentView pathname={pathname} />
-            ) : (
-            <Routes>
-              <Route
-                path="/"
-                element={
-                  <>
-                    <Intro />
-                    <About />
-                    <Experience />
-                    <Projects />
-                    <Education />
-                    <Photography />
-                    <Credits />
-                  </>
-                }
-              />
-              <Route path="/photography" element={<PhotographyGallery />} />
-              <Route path="/certificate/:slug" element={<CertificateViewer />} />
-              <Route path="/cert/:slug" element={<CertificateViewer />} />
-              <Route path="/resume" element={<ResumeViewer />} />
-              <Route path="/reels" element={<Reels />} />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-            )}
-          </Suspense>
+          {/* The router only commits a location once its page's code is here. */}
+          {createElement(page.get(), { pathname, slug })}
         </ErrorBoundary>
       </ContentRoot>
-      {knownRoute && <BackToTop />}
-      {knownRoute && (
-        <ViewModeToggle view={view} onChange={setView} dim={dim} />
-      )}
+      {known && <BackToTop />}
+      {known && <ViewModeToggle view={view} onChange={setView} />}
     </div>
   );
 }

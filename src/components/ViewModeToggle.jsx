@@ -1,5 +1,7 @@
 import React, { useRef } from "react";
 import { VIEW_AGENT, VIEW_HUMAN } from "../hooks/useViewMode";
+import { useScrollDim } from "../hooks/useScrollDim";
+import { useLocation, usePreload } from "../lib/routing";
 import "../styles/ViewModeToggle.css";
 
 const OPTIONS = [
@@ -8,8 +10,11 @@ const OPTIONS = [
 ];
 
 // Fixed pill, bottom-centre. A radiogroup: arrow keys move, Enter/Space select.
-// `dim` fades it back while the visitor is reading down the page.
-const ViewModeToggle = ({ view, onChange, dim = false }) => {
+// It fades back while the visitor is reading down the page.
+const ViewModeToggle = ({ view, onChange }) => {
+  const dim = useScrollDim();
+  const { pathname } = useLocation();
+  const preload = usePreload();
   const buttonRefs = useRef([]);
   const activeIndex = OPTIONS.findIndex((o) => o.value === view);
 
@@ -63,6 +68,7 @@ const ViewModeToggle = ({ view, onChange, dim = false }) => {
               aria-checked={checked}
               tabIndex={checked ? 0 : -1}
               className={`view-toggle-option${checked ? " view-toggle-option--active" : ""}`}
+              onPointerEnter={() => option.value === VIEW_AGENT && preload(`${pathname}?view=agent`)}
               onClick={() => select(i)}
             >
               <span className="view-toggle-dot" aria-hidden="true" />

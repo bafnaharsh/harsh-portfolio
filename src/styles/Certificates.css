@@ -18,7 +18,7 @@
 }
 
 .cert-block-label {
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   font-size: 15px;
   letter-spacing: 1px;
   text-transform: uppercase;
@@ -44,7 +44,7 @@
   border: 1px solid var(--green-bright);
   background-color: var(--light-navy);
   color: var(--lightest-slate);
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   font-size: 16px;
   text-decoration: none;
   cursor: pointer;
@@ -133,7 +133,7 @@
 }
 
 .cert-page-title {
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   color: var(--lightest-slate);
   font-size: 30px;
   font-weight: bold;
@@ -142,13 +142,18 @@
 }
 
 .cert-page-issuer {
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   color: var(--green-bright);
   font-size: 16px;
 }
 
-.cert-page-open {
+.cert-page-actions {
   flex: 0 0 auto;
+  display: flex;
+  gap: 10px;
+}
+
+.cert-page-open {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -156,15 +161,18 @@
   border-radius: 999px;
   border: 1px solid var(--green-bright);
   color: var(--green-bright);
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   font-size: 15px;
   text-decoration: none;
   transition: background-color 0.2s ease, transform 0.2s ease;
 }
 
-.cert-page-open:hover {
-  background-color: var(--green-tint);
-  transform: translateY(-2px);
+/* Not on touch screens: there, a tapped button would stay raised. */
+@media (hover: hover) {
+  .cert-page-open:hover {
+    background-color: var(--green-tint);
+    transform: translateY(-2px);
+  }
 }
 
 .cert-page-frame-wrap {
@@ -186,13 +194,13 @@
 }
 
 .cert-not-found {
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   color: var(--slate);
   font-size: 18px;
 }
 
 .cert-back-link {
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   color: var(--green-bright);
   text-decoration: none;
   font-size: 16px;
@@ -209,7 +217,7 @@
 
 .cert-page-others-label {
   display: block;
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   font-size: 15px;
   letter-spacing: 1px;
   text-transform: uppercase;
@@ -231,7 +239,7 @@
   border: 1px solid var(--lightest-navy);
   background-color: var(--light-navy);
   color: var(--light-slate);
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   font-size: 14px;
   text-decoration: none;
   transition: border-color 0.2s ease, color 0.2s ease,
@@ -254,9 +262,13 @@
     flex-wrap: wrap;
   }
 
-  .cert-page-open {
+  .cert-page-actions {
     order: 3;
     width: 100%;
+  }
+
+  .cert-page-actions > * {
+    flex: 1;
     justify-content: center;
   }
 

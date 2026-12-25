@@ -8,7 +8,7 @@
 }
 
 .ending-credits {
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   color: var(--slate);
   text-align: center;
   width: 100%;

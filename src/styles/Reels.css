@@ -171,6 +171,9 @@
   display: flex;
   align-items: center;
   background: #000;
+  /* Off-screen reels skip layout, paint and animation until they are scrolled
+     to. Safe for snapping and #reel links: every reel has an explicit height. */
+  content-visibility: auto;
 }
 
 /* Backdrops: one vivid gradient per reel, in Instagram's own palette. */
@@ -224,6 +227,18 @@
 .ig-photo--cover { object-fit: cover; }
 .ig--live .ig-reel--photo.is-active .ig-photo { animation: ig-kenburns 10s ease-out both; }
 @keyframes ig-kenburns { from { transform: scale(1.08); } to { transform: scale(1); } }
+
+/* Darkens the bottom of the reel for the username, caption and buttons there.
+   It lies under .ig-stage: on a short screen the content reaches this far down
+   and must stay bright. */
+.ig-reel::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 190px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.55) 55%, rgba(0, 0, 0, 0.78));
+  pointer-events: none;
+}
 
 /* --- stage (a reel's main content) ---------------------------------------- */
 
@@ -348,6 +363,8 @@
   background: var(--ig-grad);
   z-index: -1;
 }
+/* The big one on a reel has its whole disc filled by the ring. */
+.ig-stage .ig-avatar--ring { isolation: isolate; }
 .ig--live .ig-reel.is-active .ig-stage .ig-avatar--ring::before { animation: ig-ring 4s linear infinite; }
 @keyframes ig-ring { to { transform: rotate(360deg); } }
 
@@ -464,8 +481,7 @@
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  padding: 90px 8px 14px 14px;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.55) 55%, rgba(0, 0, 0, 0.78));
+  padding: 0 8px 14px 14px;
   pointer-events: none;
 }
 .ig-overlay > * { pointer-events: auto; }
@@ -549,7 +565,7 @@
 @keyframes ig-spin { to { transform: rotate(360deg); } }
 
 .ig-rail--inside { flex: 0 0 auto; padding-bottom: 6px; }
-.ig-rail--outside { display: none; }
+.ig-rail--outside { display: none; order: 1; }
 .ig-rail--outside .ig-action { color: #fff; filter: none; }
 
 /* Double-tap heart: Instagram's big white heart. */
@@ -618,18 +634,19 @@
   animation: ig-sheet-up 0.4s var(--ease) both;
 }
 @keyframes ig-sheet-up { from { transform: translateY(100%); } }
-.ig-sheet-grab { width: 36px; height: 4px; margin: 10px auto 2px; border-radius: 4px; background: rgba(255, 255, 255, 0.35); }
+.ig-sheet-grab { position: absolute; top: 10px; width: 36px; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.35); }
 .ig-sheet-head {
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
-  padding: 6px 12px 10px;
+  padding: 22px 12px 10px;
+  touch-action: none; /* pulling it down closes the sheet */
   font-size: 16px;
   font-weight: 700;
   border-bottom: 1px solid var(--ig-line);
 }
-.ig-sheet-head .ig-btn { position: absolute; right: 8px; top: 2px; }
+.ig-sheet-head .ig-btn { position: absolute; right: 8px; top: 18px; }
 .ig-sheet-body { overflow-y: auto; padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 16px; }
 .ig-sheet-pinned,
 .ig-sheet-comment {
@@ -672,6 +689,7 @@
 
 .ig-arrows {
   position: absolute;
+  z-index: 1; /* over the shell, which comes later in the page */
   right: 24px;
   top: 50%;
   transform: translateY(-50%);
@@ -720,26 +738,27 @@
     aspect-ratio: auto;
     border-radius: 0;
   }
+  .ig-reel::after { height: min(382px, 60%); }
   .ig-top { padding-top: max(12px, env(safe-area-inset-top)); }
   .ig-overlay { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
 }
 
 /* --- entrance animations (only once live, only on the active reel) ---------- */
 
-.ig--live .ig-reel .anim { opacity: 0; }
-.ig--live .ig-reel.is-active .anim {
+.ig--live .ig-reel:not(.is-settled) .anim { opacity: 0; }
+.ig--live .ig-reel.is-active:not(.is-settled) .anim {
   animation-duration: 0.7s;
   animation-timing-function: var(--ease);
   animation-fill-mode: both;
   animation-delay: calc(var(--i, 0) * 70ms + 80ms);
 }
-.ig--live .ig-reel.is-active .anim--rise { animation-name: ig-rise; }
-.ig--live .ig-reel.is-active .anim--pop { animation-name: ig-pop; animation-timing-function: var(--spring); }
-.ig--live .ig-reel.is-active .anim--drop { animation-name: ig-drop; animation-duration: 0.9s; animation-timing-function: var(--spring); }
-.ig--live .ig-reel.is-active .anim--comment { animation-name: ig-comment; animation-duration: 0.6s; animation-timing-function: var(--spring); }
-.ig--live .ig-reel.is-active .anim--flip { animation-name: ig-flip; animation-duration: 0.8s; }
-.ig--live .ig-reel.is-active .anim--from-left { animation-name: ig-from-left; }
-.ig--live .ig-reel.is-active .anim--from-right { animation-name: ig-from-right; }
+.ig--live .ig-reel.is-active:not(.is-settled) .anim--rise { animation-name: ig-rise; }
+.ig--live .ig-reel.is-active:not(.is-settled) .anim--pop { animation-name: ig-pop; animation-timing-function: var(--spring); }
+.ig--live .ig-reel.is-active:not(.is-settled) .anim--drop { animation-name: ig-drop; animation-duration: 0.9s; animation-timing-function: var(--spring); }
+.ig--live .ig-reel.is-active:not(.is-settled) .anim--comment { animation-name: ig-comment; animation-duration: 0.6s; animation-timing-function: var(--spring); }
+.ig--live .ig-reel.is-active:not(.is-settled) .anim--flip { animation-name: ig-flip; animation-duration: 0.8s; }
+.ig--live .ig-reel.is-active:not(.is-settled) .anim--from-left { animation-name: ig-from-left; }
+.ig--live .ig-reel.is-active:not(.is-settled) .anim--from-right { animation-name: ig-from-right; }
 
 @keyframes ig-rise { from { opacity: 0; transform: translateY(18px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes ig-pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
@@ -755,8 +774,8 @@
 @keyframes ig-from-right { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .ig--live .ig-reel .anim { opacity: 1; }
-  .ig--live .ig-reel.is-active .anim,
+  .ig--live .ig-reel:not(.is-settled) .anim { opacity: 1; }
+  .ig--live .ig-reel.is-active:not(.is-settled) .anim,
   .ig--live .ig-reel.is-active .ig-marquee-track,
   .ig--live .ig-reel.is-active .ig-audio-track > span,
   .ig--live .ig-reel.is-active .ig-audio-tile,
@@ -790,17 +809,29 @@
   .ig-stage { zoom: 0.78; padding-top: 93px; padding-bottom: 170px; }
   .ig-stage--center { padding-left: 64px; padding-right: 64px; }
 }
+/* On short phones the last skills rows are level with the action column. */
+@media (max-width: 768px) and (max-height: 700px) { .ig-marquees { margin-right: 66px; } }
+@media (max-width: 768px) and (max-height: 620px) { .ig-marquees { margin-right: 74px; } }
 @media (max-height: 500px) {
   .ig-stage { zoom: 0.6; padding-top: 122px; padding-bottom: 150px; }
   .ig-stage--center { padding-left: 84px; padding-right: 84px; }
+  .ig-stage:not(.ig-stage--center):not(.ig-stage--flush) { padding-right: 100px; }
+  .ig-marquees { display: grid; grid-template-columns: 1fr 1fr; margin-right: 96px; }
   .ig-caption { -webkit-line-clamp: 1; }
   .ig-audio { display: none; }
-  .ig-overlay { padding-top: 56px; }
   .ig-rail-items { gap: 10px; }
 }
 
 /* Bigger tap areas for the small controls, without changing how they look. */
-.ig .ig-back { position: relative; }
-.ig .ig-back::after { content: ""; position: absolute; inset: -4px; }
-.ig-action { position: relative; }
-.ig-action::after { content: ""; position: absolute; inset: -8px -6px; }
+.ig .ig-back, .ig-action, .ig-follow, .ig-cta, .ig-rewatch, .ig-sheet-foot a { position: relative; }
+.ig .ig-back::after,
+.ig-action::after,
+.ig-follow::after,
+.ig-cta::after,
+.ig-rewatch::after,
+.ig-sheet-foot a::after,
+.ig-btn--flat::after { content: ""; position: absolute; inset: -4px; }
+.ig-action::after { inset: -8px -6px; }
+.ig-follow::after { inset: -8px -6px; }
+.ig-rewatch::after { inset: -12px -14px; }
+.ig-sheet-foot a::after { inset: -13px -6px; }

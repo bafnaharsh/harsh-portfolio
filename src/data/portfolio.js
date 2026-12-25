@@ -33,10 +33,8 @@ export const portfolio = {
     ],
     email: "harshbafna29@gmail.com",
     avatar: "/profile.webp",
-    aboutImage: "/assets/about-harsh.webp",
-    aboutImageWidth: 600,
-    aboutImageHeight: 600,
-    aboutImageAlt: "Harsh Bafna",
+    // Same shape as photography.photos below.
+    aboutImage: { src: "/assets/about-harsh.webp", title: "Harsh Bafna", width: 600, height: 600, variants: [300] },
     // Intro.jsx greeting pieces
     greeting: { before: "hi, ", name: "harsh", after: " here." },
   },
@@ -270,6 +268,19 @@ export const portfolio = {
     { slug: "consider-it-done", name: "Consider It Done", issuer: "Quantiphi", file: "/certs/consider-it-done.pdf" },
   ],
 
+  // PdfFrame.jsx: size of the first-page picture (<name>.webp next to the PDF)
+  // that phones show. `node scripts/generate-previews.mjs pages` makes the
+  // pictures and prints these.
+  pdfPages: {
+    "/HarshBafna.pdf": [900, 1273],
+    "/certs/google-cloud-engineer.pdf": [900, 695],
+    "/certs/google-ml-engineer.pdf": [900, 695],
+    "/certs/jp%20morgan%20forage%20internship.pdf": [900, 636],
+    "/certs/one-for-all.pdf": [892, 1262],
+    "/certs/think-tank.pdf": [892, 1262],
+    "/certs/consider-it-done.pdf": [900, 1270],
+  },
+
   // Photography.jsx / photos.js
   photography: {
     description:
@@ -278,12 +289,12 @@ export const portfolio = {
     // scripts/optimize-images.mjs, used for the grid srcset. `src` stays the
     // full-size original (Lightbox, markdown, agent view).
     photos: [
-      { src: "/assets/photography/kediler.webp", title: "street cats", width: 671, height: 1200, variants: [480] },
-      { src: "/assets/photography/IMG_20210428_183550.webp", title: "evening frame", width: 1197, height: 1600, variants: [480, 800] },
-      { src: "/assets/photography/IMG_20210420_100741_174.webp", title: "open sky", width: 720, height: 1280, variants: [480] },
-      { src: "/assets/photography/IMG_20210409_171430.webp", title: "quiet corner", width: 907, height: 1600, variants: [480, 800] },
-      { src: "/assets/photography/IMG_20210329_082927_984.webp", title: "morning light", width: 1280, height: 612, variants: [480, 800] },
-      { src: "/assets/photography/1000014681~3.webp", title: "city texture", width: 1205, height: 1600, variants: [480, 800] },
+      { src: "/assets/photography/kediler.webp", title: "street cats", width: 671, height: 1200, variants: [480, 640] },
+      { src: "/assets/photography/IMG_20210428_183550.webp", title: "evening frame", width: 1197, height: 1600, variants: [480, 640, 800] },
+      { src: "/assets/photography/IMG_20210420_100741_174.webp", title: "open sky", width: 720, height: 1280, variants: [480, 640] },
+      { src: "/assets/photography/IMG_20210409_171430.webp", title: "quiet corner", width: 907, height: 1600, variants: [480, 640, 800] },
+      { src: "/assets/photography/IMG_20210329_082927_984.webp", title: "morning light", width: 1280, height: 612, variants: [480, 640, 800] },
+      { src: "/assets/photography/1000014681~3.webp", title: "city texture", width: 1205, height: 1600, variants: [480, 640, 800] },
     ],
   },
 

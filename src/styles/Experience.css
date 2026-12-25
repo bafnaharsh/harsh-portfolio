@@ -5,7 +5,7 @@
 }
 
 .joblist-job-title {
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   font-size: 28px;
   font-weight: bold;
   color: var(--lightest-slate);
@@ -17,7 +17,7 @@
    TabPanel only mounts the active panel, so this span is freshly created on
    every tab change and the keyframe replays each time the panel changes. */
 .joblist-job-company {
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   font-size: 28px;
   color: var(--green-bright);
   font-weight: bold;
@@ -53,7 +53,7 @@
 }
 
 .joblist-duration {
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   font-size: 18px;
   color: var(--slate);
 }
@@ -69,7 +69,7 @@
   border-radius: 999px;
   background: rgba(100, 255, 218, 0.08);
   color: var(--green-bright);
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   font-size: 14px;
   font-weight: 500;
   line-height: 1.2;
@@ -170,7 +170,7 @@
   outline: 0;
   background-color: transparent;
   color: var(--lightest-slate);
-  font-family: "NTR";
+  font-family: "NTR", "NTR Fallback";
   font-size: 14px;
   font-weight: 500;
   line-height: 1.25;
@@ -398,7 +398,7 @@
 
 ul {
   list-style: none;
-  margin-left: -40px;
+  padding-left: 0;
 }
 
 .job-description li::before {
@@ -419,7 +419,7 @@ ul {
 .job-description {
   padding-top: 24px;
   max-width: 650px;
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   font-size: 20px;
 }
 

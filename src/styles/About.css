@@ -37,7 +37,7 @@
 }
 
 .about-description {
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   color: var(--slate);
   max-width: 600px;
   font-size: 22px;

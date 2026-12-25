@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import ReactMarkdown from "react-markdown";
+import { Link } from "../lib/router";
+import MiniMarkdown from "../lib/miniMarkdown";
 import { ContentCopyRoundedIcon, CheckRoundedIcon } from "./Icons";
 import { portfolio } from "../data/portfolio";
 import { renderRouteMarkdown } from "../lib/markdown";
@@ -64,7 +64,7 @@ const AgentView = ({ pathname }) => {
         </button>
       </div>
       <article className="agent-view-doc">
-        <ReactMarkdown components={{ a: MarkdownLink }}>{markdown}</ReactMarkdown>
+        <MiniMarkdown LinkTag={MarkdownLink}>{markdown}</MiniMarkdown>
       </article>
     </main>
   );

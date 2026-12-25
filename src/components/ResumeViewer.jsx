@@ -1,7 +1,9 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link } from "../lib/router";
 import { ArrowBackRoundedIcon, OpenInNewRoundedIcon, ArticleRoundedIcon } from "./Icons";
 import FadeInSection from "./FadeInSection";
+import PdfFrame from "./PdfFrame";
+import SharePdf from "./SharePdf";
 import "../styles/ArtGallery.css";
 import "../styles/Certificates.css";
 import { portfolio } from "../data/portfolio";
@@ -31,21 +33,24 @@ const ResumeViewer = () => (
           <h1 className="cert-page-title">Resume</h1>
           <span className="cert-page-issuer">{portfolio.profile.name}</span>
         </div>
-        <a
-          className="cert-page-open"
-          href={RESUME_FILE}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <OpenInNewRoundedIcon fontSize={18} />
-          Open PDF
-        </a>
+        <div className="cert-page-actions">
+          <a
+            className="cert-page-open"
+            href={RESUME_FILE}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <OpenInNewRoundedIcon fontSize={18} />
+            Open PDF
+          </a>
+          <SharePdf file={RESUME_FILE} className="cert-page-open" />
+        </div>
       </div>
     </FadeInSection>
 
     <FadeInSection delay="150ms">
       <div className="cert-page-frame-wrap">
-        <iframe
+        <PdfFrame
           title={`${portfolio.profile.name} resume`}
           src={`${RESUME_FILE}#view=FitH`}
           className="cert-page-frame"

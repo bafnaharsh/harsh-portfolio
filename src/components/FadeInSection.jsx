@@ -32,10 +32,14 @@ function FadeInSection({ as, delay, children }) {
     if (!node || !supportsIO()) return;
     // Anything already (even partly) on screen stays as painted; the rest is
     // hidden until the observer reveals it.
+    // The browser has not laid out the far-off sections yet (App.css): they are
+    // off screen, and measuring them would force exactly that work.
+    if (node.checkVisibility?.({ contentVisibilityAuto: true }) === false) {
+      setVisible(false);
+      return;
+    }
     const r = node.getBoundingClientRect();
-    // 0.9 matches the observer's -10% bottom margin, so a block peeking into
-    // the bottom tenth of the first screen still fades in as it did before.
-    const onScreen = r.height > 0 && r.top < window.innerHeight * 0.9 && r.bottom > 0;
+    const onScreen = r.height > 0 && r.top < window.innerHeight && r.bottom > 0;
     if (!onScreen) setVisible(false);
   }, []);
 

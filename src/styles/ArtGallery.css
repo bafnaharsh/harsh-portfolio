@@ -8,7 +8,7 @@
 }
 
 .gallery-description {
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   color: var(--slate);
   font-size: 20px;
   margin-top: -20px;
@@ -35,6 +35,13 @@
 
 .back-button:hover {
   transform: translateX(-5px);
+}
+
+/* Level with the smaller title (.section-title in App.css). */
+@media only screen and (max-width: 800px) {
+  .back-button {
+    margin-top: 7px;
+  }
 }
 
 
@@ -88,7 +95,7 @@
 }
 
 .gallery-empty {
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   color: var(--slate);
   font-size: 18px;
   padding: 2rem 1.75rem;

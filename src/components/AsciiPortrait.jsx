@@ -1,4 +1,8 @@
-import React, { useRef, useEffect, useState, useSyncExternalStore } from "react";
+import React, { useRef, useEffect, useState } from "react";
+import { useClientStore } from "../hooks/useClientStore";
+// Inlined into the bundle: as a separate file it was only requested after the
+// app had booted, one more full round trip before the portrait could start.
+import PortraitWorker from "../assets/asciiPortrait.worker.js?worker&inline";
 import { decodeAsciiBlob } from "../assets/asciiData";
 import {
   createParticles,
@@ -14,7 +18,7 @@ import {
 // tags that vite.config.js (asciiPreload) adds to index.html.
 const calculateSize = (width) => {
   if (width <= 480) return 220;
-  if (width <= 768) return 280;
+  if (width <= 991) return 280;
   return 400;
 };
 
@@ -47,8 +51,8 @@ const getReduceMotion = () =>
   typeof window.matchMedia === "function" &&
   window.matchMedia(REDUCE_QUERY).matches;
 
-// Viewport-dependent state read through useSyncExternalStore, whose server
-// snapshot is what the build-time pre-render (and the hydration pass) use:
+// Viewport-dependent state read through useClientStore, whose server
+// snapshot is what the build-time pre-render (and the first render) use:
 // no size (Intro.css sizes the canvas by the same breakpoints until React
 // knows it) and motion allowed. React re-renders with the real values right
 // after hydrating, so the markup never mismatches.
@@ -124,9 +128,7 @@ const failWorker = () => {
 const getWorker = () => {
   if (worker || workerFailed) return worker;
   try {
-    worker = new Worker(new URL("../assets/asciiPortrait.worker.js", import.meta.url), {
-      type: "module",
-    });
+    worker = new PortraitWorker();
   } catch {
     failWorker();
     return null;
@@ -148,8 +150,12 @@ const sendBlob = (size) =>
   });
 
 // Start fetching the particle module, and spinning up the worker, as soon as
-// this module is evaluated rather than when React mounts the canvas.
-if (typeof window !== "undefined") {
+// this module is evaluated rather than when React mounts the canvas - but only
+// on the page that has a portrait: this module is in the bundle of every page.
+const opensOnPortrait = () =>
+  window.location.pathname === "/" && new URLSearchParams(window.location.search).get("view") !== "agent";
+
+if (typeof window !== "undefined" && opensOnPortrait()) {
   const initialSize = calculateSize(window.innerWidth);
   loadBlob(initialSize).catch(() => {});
   if (!getReduceMotion() && canUseWorker() && getWorker()) {
@@ -160,10 +166,10 @@ if (typeof window !== "undefined") {
 const AsciiPortrait = () => {
   const canvasRef = useRef(null);
   // null only on the server and during hydration (see getSizeServer).
-  const size = useSyncExternalStore(subscribeResize, getSize, getSizeServer);
+  const size = useClientStore(subscribeResize, getSize, getSizeServer);
   // Under prefers-reduced-motion there is no fly-in and no pointer scatter: the
   // settled portrait is painted once and nothing loops.
-  const reduceMotion = useSyncExternalStore(subscribeReduceMotion, getReduceMotion, getReduceMotionServer);
+  const reduceMotion = useClientStore(subscribeReduceMotion, getReduceMotion, getReduceMotionServer);
   // Only used as the canvas key (never serialised into the markup).
   const [workerOk, setWorkerOk] = useState(() => !workerFailed && canUseWorker());
   const mode = reduceMotion ? "static" : workerOk ? "worker" : "main";
@@ -226,13 +232,9 @@ const AsciiPortrait = () => {
       };
       startWhenReady = () =>
         sendBlob(size).then(() => {
-          if (cancelled) return;
-          whenFontsSettled().then(() => {
-            if (cancelled) return;
-            whenIdle(() => {
-              if (!cancelled) post({ t: "start", size });
-            });
-          });
+          // No waiting for fonts or idle time here: the worker draws with a
+          // system font on its own thread, so page work cannot interrupt it.
+          if (!cancelled) post({ t: "start", size });
         });
     } else {
       const loop = createPortraitLoop({

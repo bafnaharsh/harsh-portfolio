@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, iframe, [tabindex]:not([tabindex="-1"])';
 
 // Keeps Tab / Shift+Tab inside `ref` while `active`, for dialogs that set
 // aria-modal. (Moving focus in and restoring it afterwards is done by each

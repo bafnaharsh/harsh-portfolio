@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import "../styles/Intro.css";
-import { TypeAnimation } from "react-type-animation";
+import TypedText from "./TypedText";
 import { EmailRoundedIcon, ArticleRoundedIcon } from "./Icons";
 import FadeInSection from "./FadeInSection";
 import AsciiPortrait from "./AsciiPortrait";
@@ -49,7 +49,7 @@ const Intro = () => {
             ) : reduceMotion ? (
               <span>{profile.greeting.name}</span>
             ) : (
-              <TypeAnimation sequence={[profile.greeting.name]} wrapper="span" cursor={false} repeat={0} />
+              <TypedText text={profile.greeting.name} />
             )}
           </span>
           {profile.greeting.after}

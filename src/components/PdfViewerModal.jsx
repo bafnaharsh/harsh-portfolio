@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CloseRoundedIcon, ContentCopyRoundedIcon, CheckRoundedIcon, LinkRoundedIcon } from "./Icons";
+import PdfFrame from "./PdfFrame";
 import { useFocusTrap } from "../hooks/useFocusTrap";
+import { useScrollLock } from "../hooks/useScrollLock";
 import "../styles/PdfViewerModal.css";
 
 // Reusable full-screen PDF viewer overlay, used for the resume and for
@@ -20,6 +22,7 @@ const PdfViewerModal = ({ title, src, onClose, shareUrl }) => {
   const closeRef = useRef(null);
   const overlayRef = useRef(null);
   useFocusTrap(overlayRef);
+  useScrollLock();
 
   // Dialog focus management: move focus into the dialog on open and hand it
   // back to whatever was focused before when the dialog goes away.
@@ -39,12 +42,7 @@ const PdfViewerModal = ({ title, src, onClose, shareUrl }) => {
       if (event.key === "Escape") onClose();
     };
     document.addEventListener("keydown", handleKey);
-    const { overflow } = document.body.style;
-        document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", handleKey);
-      document.body.style.overflow = overflow;
-    };
+    return () => document.removeEventListener("keydown", handleKey);
   }, [onClose]);
 
   const handleCopy = async () => {
@@ -119,7 +117,7 @@ const PdfViewerModal = ({ title, src, onClose, shareUrl }) => {
           </div>
         )}
 
-        <iframe title={title} src={src} className="pdf-viewer-frame" />
+        <PdfFrame title={title} src={src} className="pdf-viewer-frame" />
       </div>
     </div>
   );

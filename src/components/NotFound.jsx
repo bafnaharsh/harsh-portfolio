@@ -1,5 +1,5 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link } from "../lib/router";
 import { ArrowBackRoundedIcon } from "./Icons";
 import FadeInSection from "./FadeInSection";
 import "../styles/NotFound.css";

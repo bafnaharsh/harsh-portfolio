@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Link } from "../lib/router";
+import { useNavigate } from "../lib/routing";
 import {
   ArrowBackRoundedIcon,
   ChatBubbleOutlineRoundedIcon,
@@ -23,7 +24,9 @@ import { reels } from "../data/reels";
 import { portfolio, SITE_URL } from "../data/portfolio";
 import { askClaudeUrl, askChatGptUrl } from "../lib/askAi";
 import { useHydrated } from "../hooks/useHydrated";
+import { useClientStore } from "../hooks/useClientStore";
 import { useFocusTrap } from "../hooks/useFocusTrap";
+import Photo from "./Photo";
 import * as audio from "../lib/reelAudio";
 import "../styles/Reels.css";
 
@@ -48,23 +51,25 @@ const formatStat = (stat, value) => {
 
 const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 
-const photoSrcSet = (photo) =>
-  [
-    ...(photo.variants || []).map((w) => `${photo.src.replace(/\.webp$/, `-${w}w.webp`)} ${w}w`),
-    `${photo.src} ${photo.width}w`,
-  ].join(", ");
+const PHOTO_WIDTHS = [{ when: "(max-width: 768px)", width: "100vw" }, { width: "480px" }];
 
 // What the "comments" sheet lists for a reel: its bullets, or the closest thing.
 const commentsFor = (reel) => {
-  if (reel.details?.length) return reel.details.map((text) => ({ text }));
+  if (reel.details?.length) {
+    const comments = reel.details.map((text) => ({ text }));
+    if (reel.certificateSlug) {
+      comments.push({ text: "the internship certificate is here", to: `/certificate/${reel.certificateSlug}` });
+    }
+    return comments;
+  }
   if (reel.certs) return reel.certs.map((c) => ({ text: `${c.name} · ${c.issuer}`, to: `/certificate/${c.slug}` }));
   if (reel.lines) return reel.lines.map((text) => ({ text }));
   return [{ text: reel.caption }];
 };
 
-// Browser-only state read through useSyncExternalStore: the server snapshot
-// (motion allowed, nothing liked, muted) is what the pre-render and the
-// hydration pass use, so the markup never mismatches; React re-renders after.
+// Browser-only state read through useClientStore: the server snapshot (motion
+// allowed, nothing liked, muted) is what the pre-render and the first render
+// use, so the markup never mismatches.
 const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
 const subscribeReduce = (onChange) => {
   if (typeof window.matchMedia !== "function") return () => {};
@@ -76,6 +81,7 @@ const getReduce = () => typeof window.matchMedia === "function" && window.matchM
 const getReduceServer = () => false;
 
 const NO_LIKES = {};
+const getNoLikes = () => NO_LIKES;
 let likesCache = null;
 const likeListeners = new Set();
 const readLikes = () => {
@@ -306,23 +312,23 @@ function Stage({ reel, active, reduced, onWatchAgain }) {
 // The like / comments / share / more column. Rendered inside each reel (the
 // phone layout) and once beside the card for the active reel (desktop);
 // Reels.css shows one or the other.
-function Rail({ reel, liked, onLike, onComments, onShare, onMore }) {
+function Rail({ reel, index, liked, actions }) {
   const count = commentsFor(reel).length;
   return (
     <div className="ig-rail-items">
-      <button type="button" className={`ig-action${liked ? " is-liked" : ""}`} aria-pressed={liked} aria-label="Like" onClick={onLike}>
+      <button type="button" className={`ig-action${liked ? " is-liked" : ""}`} aria-pressed={liked} aria-label="Like" onClick={() => setLike(reel.id)}>
         {liked ? <FavoriteRoundedIcon fontSize={28} /> : <FavoriteBorderRoundedIcon fontSize={28} />}
         <span>{liked ? "Liked" : "Like"}</span>
       </button>
-      <button type="button" className="ig-action" aria-label={`${count} comments`} onClick={onComments}>
+      <button type="button" className="ig-action" aria-label={`${count} comments`} onClick={() => actions.openSheet({ kind: "comments", index })}>
         <ChatBubbleOutlineRoundedIcon fontSize={27} />
         <span>{count}</span>
       </button>
-      <button type="button" className="ig-action" aria-label="Share" onClick={onShare}>
+      <button type="button" className="ig-action" aria-label="Share" onClick={() => actions.share(reel)}>
         <SendRoundedIcon fontSize={27} />
         <span>Share</span>
       </button>
-      <button type="button" className="ig-action" aria-label="More options" onClick={onMore}>
+      <button type="button" className="ig-action" aria-label="More options" onClick={() => actions.openSheet({ kind: "more", index })}>
         <MoreHorizRoundedIcon fontSize={26} />
       </button>
       <span className="ig-audio-tile" aria-hidden="true">
@@ -332,9 +338,97 @@ function Rail({ reel, liked, onLike, onComments, onShare, onMore }) {
   );
 }
 
+// One reel. Memoised: a like, a toast or a swipe re-renders the one or two
+// reels it changes, not the whole feed. `actions` is one stable object.
+const Reel = memo(function Reel({ reel, index, total, active, settled, liked, reduced, actions }) {
+  return (
+    <section
+      id={reel.id}
+      data-index={index}
+      data-tone={reel.tone}
+      className={`ig-reel ig-reel--${reel.type}${active ? " is-active" : ""}${settled ? " is-settled" : ""}`}
+      aria-label={`${index + 1} of ${total}: ${reel.title}`}
+      onPointerDown={actions.pointerDown}
+      onPointerCancel={actions.cancelPendingTap}
+      onPointerUp={(e) => actions.pointerUp(reel, e)}
+    >
+      <div className="ig-bg" aria-hidden="true">
+        {reel.type === "photo" && !reel.portrait && (
+          <div className="ig-photo-blur" style={{ backgroundImage: `url("${reel.photo.src.replace(/\.webp$/, "-64w.webp")}")` }} />
+        )}
+      </div>
+      {reel.type === "photo" && (
+        <Photo
+          photo={reel.photo}
+          widths={PHOTO_WIDTHS}
+          className={`ig-photo${reel.portrait ? " ig-photo--cover" : ""}`}
+          loading={index < 3 ? "eager" : "lazy"}
+        />
+      )}
+      <Stage reel={reel} active={active} reduced={reduced} onWatchAgain={actions.watchAgain} />
+
+      <div className="ig-overlay">
+        <div className="ig-meta">
+          <div className="ig-user">
+            <Avatar size={34} />
+            <span className="ig-handle">{HANDLE}</span>
+            <span className="ig-sep" aria-hidden="true">•</span>
+            <a className="ig-follow" href={links.linkedin} target="_blank" rel="noopener noreferrer">
+              Follow
+            </a>
+          </div>
+          <button type="button" className="ig-caption" onClick={() => actions.openSheet({ kind: "comments", index })}>
+            <span className="ig-caption-text">{reel.caption}</span>{" "}
+            <span className="ig-caption-tags">{reel.tags.join(" ")}</span>
+            <span className="ig-caption-more"> more</span>
+          </button>
+          <div className="ig-audio">
+            <MusicNoteRoundedIcon fontSize={13} />
+            <span className="ig-audio-track">
+              {[0, 1].map((copy) => {
+                const t = reelThemes[index];
+                return (
+                  <span key={copy} aria-hidden={copy === 1 ? "true" : undefined}>
+                    {HANDLE} · Original audio — {t.name} · {t.key} · {t.bpm} bpm ·{" "}
+                  </span>
+                );
+              })}
+            </span>
+          </div>
+        </div>
+        <div className="ig-rail ig-rail--inside">
+          <Rail reel={reel} index={index} liked={liked} actions={actions} />
+        </div>
+      </div>
+      <div className="ig-progress" aria-hidden="true">
+        <span />
+      </div>
+    </section>
+  );
+});
+
+// "/" on a phone within 10 minutes of this stays on the portfolio. index.html
+// reads it, and also writes it when a link to "/" is tapped.
+const rememberBrowsing = () => {
+  try {
+    sessionStorage.setItem(BROWSE_KEY, String(Date.now()));
+  } catch {
+    /* private mode: a reload just opens the feed again */
+  }
+};
+
+// True when this page load already shows the first reel as static HTML: the
+// pre-rendered /reels, or the boot view of a phone that opened "/".
+const BOOT_ID = "reels-boot-view";
+const firstReelIsPainted = () =>
+  typeof document !== "undefined" &&
+  Boolean(document.getElementById(BOOT_ID) || document.querySelector('#root[data-prerendered="/reels"]'));
+
 // --- the feed -------------------------------------------------------------
 
-const Reels = () => {
+// `boot` renders the first reel only: the build puts that markup in index.html
+// so a phone opening "/" sees it at once (see scripts/prerender.mjs).
+const Reels = ({ boot = false }) => {
   const navigate = useNavigate();
   const feedRef = useRef(null);
   // Tap bookkeeping: a single tap mutes/unmutes (after a short wait, in case it
@@ -358,10 +452,11 @@ const Reels = () => {
     sheetOpener.current = document.activeElement;
     setSheet(next);
   }, []);
-  // Hand focus back to whatever opened the sheet once it closes.
+  // Focus moves into the sheet, and back to whatever opened it once it closes.
   useEffect(() => {
     if (!sheetOpen) return undefined;
     const opener = sheetOpener;
+    sheetRef.current?.querySelector("button")?.focus({ preventScroll: true });
     return () => opener.current?.focus?.({ preventScroll: true });
   }, [sheetOpen]);
   const [flash, setFlash] = useState(null); // { kind: "on" | "muted", seq }
@@ -369,15 +464,24 @@ const Reels = () => {
   // Animations only switch on after hydration, so the pre-rendered HTML (and
   // a visitor without JavaScript) shows every reel's content statically.
   const live = useHydrated();
-  const reduced = useSyncExternalStore(subscribeReduce, getReduce, getReduceServer);
-  const likes = useSyncExternalStore(subscribeLikes, readLikes, () => NO_LIKES);
+  const reduced = useClientStore(subscribeReduce, getReduce, getReduceServer);
+  const likes = useClientStore(subscribeLikes, readLikes, getNoLikes);
   // "on" | "muted" | "blocked" (wanted, but the browser has not allowed sound yet)
-  const sound = useSyncExternalStore(audio.subscribe, audio.soundState, audio.soundStateServer);
+  const sound = useClientStore(audio.subscribe, audio.soundState, audio.soundStateServer);
   const muted = sound === "muted";
 
   const total = reels.length;
   const current = reels[active];
   const theme = reelThemes[active];
+
+  // The first reel was already on screen as static HTML: leave it be instead of
+  // blanking it to replay its entrance. It animates normally on later visits.
+  const [painted, setPainted] = useState(firstReelIsPainted);
+  const settled = live && painted;
+  useLayoutEffect(() => {
+    document.getElementById(BOOT_ID)?.remove();
+    document.getElementById("root")?.removeAttribute("data-prerendered");
+  }, []);
 
   // Mount: lock the page behind the feed, which scrolls itself.
   useEffect(() => {
@@ -423,7 +527,10 @@ const Reels = () => {
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((e) => {
-          if (e.isIntersecting) setActive(Number(e.target.dataset.index));
+          if (!e.isIntersecting) return;
+          const index = Number(e.target.dataset.index);
+          setActive(index);
+          if (index !== 0) setPainted(false);
         });
       },
       { root: feed, threshold: 0.6 }
@@ -451,14 +558,25 @@ const Reels = () => {
     }
   }, [active, live]);
 
+  const heading = useRef({ index: 0, at: -Infinity });
   const goTo = useCallback(
     (index) => {
       const feed = feedRef.current;
       if (!feed) return;
       const i = Math.max(0, Math.min(total - 1, index));
+      heading.current = { index: i, at: performance.now() };
       feed.scrollTo({ top: i * feed.clientHeight, behavior: reduced ? "auto" : "smooth" });
     },
     [reduced, total]
+  );
+  // Quick presses add up: while the feed is still on its way, the next step
+  // counts from the reel it is heading for, not from the one going past.
+  const step = useCallback(
+    (by) => {
+      const { index, at } = heading.current;
+      goTo((performance.now() - at < 600 ? index : active) + by);
+    },
+    [active, goTo]
   );
 
   // A toast hides itself 1.6s after the latest one was shown.
@@ -510,7 +628,7 @@ const Reels = () => {
   const onReelPointerDown = (e) => {
     tapRef.current.down = { x: e.clientX, y: e.clientY };
   };
-  const onReelPointerUp = (reel) => (e) => {
+  const onReelPointerUp = (reel, e) => {
     if (e.target.closest("a, button")) return; // the caption, rail and links keep their own taps
     if (e.pointerType === "mouse" && e.button !== 0) return;
     const tap = tapRef.current;
@@ -549,63 +667,106 @@ const Reels = () => {
     }
   };
 
-  // Keyboard: ↑/↓ (or k/j, PageUp/PageDown) move, l likes, c opens comments,
-  // m toggles sound, Esc closes a sheet or leaves the feed.
+  // Keyboard: ↑/↓ (or k/j, PageUp/PageDown, Space) move, Home/End jump, l likes,
+  // c opens comments, m toggles sound, Esc closes a sheet or leaves the feed.
   useEffect(() => {
     const onKey = (e) => {
       if (e.target.closest?.("input, textarea, select")) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === "Escape") {
         if (sheet) setSheet(null);
-        else navigate("/");
+        else {
+          rememberBrowsing();
+          navigate("/");
+        }
         return;
       }
       if (sheet) return;
-      if (["ArrowDown", "PageDown", "j"].includes(e.key)) {
+      if (e.key === " " && e.target.closest?.("button")) return; // Space presses it
+      const key = e.key === " " ? (e.shiftKey ? "PageUp" : "PageDown") : e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      // A held key moves on reel by reel; separate presses are all counted.
+      const move = (by) => {
         e.preventDefault();
-        goTo(active + 1);
-      } else if (["ArrowUp", "PageUp", "k"].includes(e.key)) {
+        if (e.repeat) goTo(active + by);
+        else step(by);
+      };
+      if (["ArrowDown", "PageDown", "j"].includes(key)) move(1);
+      else if (["ArrowUp", "PageUp", "k"].includes(key)) move(-1);
+      else if (key === "Home" || key === "End") {
         e.preventDefault();
-        goTo(active - 1);
-      } else if (e.key === "l" && !e.repeat) {
-        setLike(reels[active].id);
-      } else if (e.key === "c" && !e.repeat) {
-        openSheet({ kind: "comments", index: active });
-      } else if ((e.key === "m" || e.key === "M") && !e.repeat) {
-        toggleMute();
-      }
+        goTo(key === "Home" ? 0 : total - 1);
+      } else if (e.repeat) return;
+      else if (key === "l") setLike(reels[active].id);
+      else if (key === "c") openSheet({ kind: "comments", index: active });
+      else if (key === "m") toggleMute();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, goTo, navigate, openSheet, sheet, toggleMute]);
+  }, [active, goTo, navigate, openSheet, sheet, step, toggleMute, total]);
+
+  // The sheet closes when its top edge is pulled down, as its handle suggests.
+  const pullFrom = useRef(null); // where the finger started
+  const pullSheet = (y) => {
+    sheetRef.current.style.transform = y > 0 ? `translateY(${y}px)` : "";
+  };
+  const sheetPull = {
+    onPointerDown: (e) => {
+      if (e.target.closest("button")) return;
+      pullFrom.current = e.clientY;
+      e.currentTarget.setPointerCapture(e.pointerId);
+    },
+    onPointerMove: (e) => {
+      if (pullFrom.current !== null) pullSheet(e.clientY - pullFrom.current);
+    },
+    onPointerUp: (e) => {
+      if (pullFrom.current === null) return;
+      const far = e.clientY - pullFrom.current > 80;
+      pullFrom.current = null;
+      if (far) setSheet(null);
+      else pullSheet(0);
+    },
+    onPointerCancel: () => {
+      pullFrom.current = null;
+      pullSheet(0);
+    },
+  };
 
   const sheetReel = sheet ? reels[sheet.index] : null;
-  const railProps = (reel, i) => ({
-    reel,
-    liked: !!likes[reel.id],
-    onLike: () => setLike(reel.id),
-    onComments: () => openSheet({ kind: "comments", index: i }),
-    onShare: () => share(reel),
-    onMore: () => openSheet({ kind: "more", index: i }),
+  // The handlers the reels call, behind one object that never changes, so
+  // passing it down does not defeat Reel's memo. It always runs the latest ones.
+  const latest = useRef({});
+  useLayoutEffect(() => {
+    latest.current = { openSheet, share, pointerUp: onReelPointerUp, watchAgain: () => goTo(0) };
   });
-
+  const [actions] = useState(() => ({
+    pointerDown: onReelPointerDown,
+    cancelPendingTap,
+    openSheet: (next) => latest.current.openSheet(next),
+    share: (reel) => latest.current.share(reel),
+    pointerUp: (reel, e) => latest.current.pointerUp(reel, e),
+    watchAgain: () => latest.current.watchAgain(),
+  }));
   return (
     <div className={`ig${live ? " ig--live" : ""}`}>
+      {/* Ahead of the feed, so that Tab gets here without passing every reel. */}
+      <div className="ig-arrows" inert={sheetOpen}>
+        <button type="button" className="ig-btn ig-btn--solid" aria-label="Previous reel" onClick={() => step(-1)} disabled={active === 0}>
+          <KeyboardArrowUpRoundedIcon fontSize={28} />
+        </button>
+        <button type="button" className="ig-btn ig-btn--solid" aria-label="Next reel" onClick={() => step(1)} disabled={active === total - 1}>
+          <KeyboardArrowDownRoundedIcon fontSize={28} />
+        </button>
+      </div>
       <div className="ig-shell">
+        <div className="ig-rail ig-rail--outside" inert={sheetOpen}>
+          <Rail reel={current} index={active} liked={!!likes[current.id]} actions={actions} />
+        </div>
         <div className="ig-card">
           <div className="ig-top" inert={sheetOpen}>
             <Link
               to="/"
               className="ig-back"
               aria-label="Back to the portfolio"
-              onClick={() => {
-                // index.html leaves a phone on the portfolio for a while after this
-                try {
-                  sessionStorage.setItem(BROWSE_KEY, String(Date.now()));
-                } catch {
-                  /* ignore */
-                }
-              }}
             >
               <ArrowBackRoundedIcon fontSize={22} />
               <span>Portfolio</span>
@@ -625,75 +786,18 @@ const Reels = () => {
           </div>
 
           <div className="ig-feed" ref={feedRef} inert={sheetOpen} onScroll={cancelPendingTap} aria-label={`${profile.name}, as reels`}>
-            {reels.map((reel, i) => (
-              <section
+            {(boot ? reels.slice(0, 1) : reels).map((reel, i) => (
+              <Reel
                 key={reel.id}
-                id={reel.id}
-                data-index={i}
-                data-tone={reel.tone}
-                className={`ig-reel ig-reel--${reel.type}${i === active ? " is-active" : ""}`}
-                aria-label={`${i + 1} of ${total}: ${reel.title}`}
-                onPointerDown={onReelPointerDown}
-                onPointerCancel={cancelPendingTap}
-                onPointerUp={onReelPointerUp(reel)}
-              >
-                <div className="ig-bg" aria-hidden="true">
-                  {reel.type === "photo" && !reel.portrait && (
-                    <div className="ig-photo-blur" style={{ backgroundImage: `url("${reel.photo.src.replace(/\.webp$/, "-480w.webp")}")` }} />
-                  )}
-                </div>
-                {reel.type === "photo" && (
-                  <img
-                    className={`ig-photo${reel.portrait ? " ig-photo--cover" : ""}`}
-                    src={reel.photo.src}
-                    srcSet={photoSrcSet(reel.photo)}
-                    sizes="(max-width: 768px) 100vw, 480px"
-                    width={reel.photo.width}
-                    height={reel.photo.height}
-                    alt={reel.photo.title}
-                    loading={i < 3 ? "eager" : "lazy"}
-                    decoding="async"
-                  />
-                )}
-                <Stage reel={reel} active={i === active} reduced={reduced} onWatchAgain={() => goTo(0)} />
-
-                <div className="ig-overlay">
-                  <div className="ig-meta">
-                    <div className="ig-user">
-                      <Avatar size={34} />
-                      <span className="ig-handle">{HANDLE}</span>
-                      <span className="ig-sep" aria-hidden="true">•</span>
-                      <a className="ig-follow" href={links.linkedin} target="_blank" rel="noopener noreferrer">
-                        Follow
-                      </a>
-                    </div>
-                    <button type="button" className="ig-caption" onClick={() => openSheet({ kind: "comments", index: i })}>
-                      <span className="ig-caption-text">{reel.caption}</span>{" "}
-                      <span className="ig-caption-tags">{reel.tags.join(" ")}</span>
-                      <span className="ig-caption-more"> more</span>
-                    </button>
-                    <div className="ig-audio">
-                      <MusicNoteRoundedIcon fontSize={13} />
-                      <span className="ig-audio-track">
-                        {[0, 1].map((copy) => {
-                          const t = reelThemes[i];
-                          return (
-                            <span key={copy} aria-hidden={copy === 1 ? "true" : undefined}>
-                              {HANDLE} · Original audio — {t.name} · {t.key} · {t.bpm} bpm ·{" "}
-                            </span>
-                          );
-                        })}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="ig-rail ig-rail--inside">
-                    <Rail {...railProps(reel, i)} />
-                  </div>
-                </div>
-                <div className="ig-progress" aria-hidden="true">
-                  <span />
-                </div>
-              </section>
+                reel={reel}
+                index={i}
+                total={total}
+                active={i === active}
+                settled={settled && i === 0}
+                liked={!!likes[reel.id]}
+                reduced={reduced}
+                actions={actions}
+              />
             ))}
           </div>
 
@@ -719,10 +823,10 @@ const Reels = () => {
                 aria-label={sheet.kind === "comments" ? `Comments on ${sheetReel.title}` : "More options"}
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="ig-sheet-grab" aria-hidden="true" />
-                <div className="ig-sheet-head">
+                <div className="ig-sheet-head" {...sheetPull}>
+                  <span className="ig-sheet-grab" aria-hidden="true" />
                   <span>{sheet.kind === "comments" ? "Comments" : "More"}</span>
-                  <button type="button" className="ig-btn ig-btn--flat" aria-label="Close" onClick={() => setSheet(null)} autoFocus>
+                  <button type="button" className="ig-btn ig-btn--flat" aria-label="Close" onClick={() => setSheet(null)}>
                     <CloseRoundedIcon fontSize={22} />
                   </button>
                 </div>
@@ -751,14 +855,7 @@ const Reels = () => {
                         </div>
                       )
                     )}
-                    {sheetReel.certificateSlug && (
-                      <Link to={`/certificate/${sheetReel.certificateSlug}`} className="ig-sheet-comment" style={stagger(commentsFor(sheetReel).length)}>
-                        <Avatar size={32} ring={false} />
-                        <span>
-                          <b>{HANDLE}</b> the internship certificate is here <span className="ig-link">open →</span>
-                        </span>
-                      </Link>
-                    )}
+
                     <div className="ig-sheet-foot">
                       <a href={askClaudeUrl} target="_blank" rel="noopener noreferrer"><ClaudeIcon fontSize={16} /> Ask Claude about this</a>
                       <a href={askChatGptUrl} target="_blank" rel="noopener noreferrer"><ChatGPTIcon fontSize={16} /> Ask ChatGPT</a>
@@ -779,20 +876,8 @@ const Reels = () => {
             </div>
           )}
         </div>
-
-        <div className="ig-rail ig-rail--outside" inert={sheetOpen}>
-          <Rail {...railProps(current, active)} />
-        </div>
       </div>
 
-      <div className="ig-arrows" inert={sheetOpen}>
-        <button type="button" className="ig-btn ig-btn--solid" aria-label="Previous reel" onClick={() => goTo(active - 1)} disabled={active === 0}>
-          <KeyboardArrowUpRoundedIcon fontSize={28} />
-        </button>
-        <button type="button" className="ig-btn ig-btn--solid" aria-label="Next reel" onClick={() => goTo(active + 1)} disabled={active === total - 1}>
-          <KeyboardArrowDownRoundedIcon fontSize={28} />
-        </button>
-      </div>
       <div className="ig-keys" aria-hidden="true">
         {active + 1} / {total} · ↑↓ scroll · click to mute · double-click to like · c comments · esc exit
       </div>

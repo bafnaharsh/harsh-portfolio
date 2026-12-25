@@ -2,13 +2,20 @@ import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { CloseRoundedIcon, ArrowBackIosNewRoundedIcon, ArrowForwardIosRoundedIcon } from "./Icons";
 import { useFocusTrap } from "../hooks/useFocusTrap";
+import { useScrollLock } from "../hooks/useScrollLock";
+import { useSwipe } from "../hooks/useSwipe";
+import Photo from "./Photo";
 import "../styles/Lightbox.css";
+
+/** The size of this photo that the page behind the viewer already has. */
+const loadedCopy = (photo) =>
+  [...document.images].find((img) => img.getAttribute("src") === photo.src && img.naturalWidth)?.currentSrc;
 
 // Full-screen photo viewer with prev/next navigation. Mirrors PdfViewerModal's
 // portal + Escape-to-close + body-scroll-lock pattern.
 //
 // Props:
-//   photos   - array of { src, title }
+//   photos   - array of { src, title, width, height }
 //   index    - currently shown photo index
 //   onClose  - called when the overlay is dismissed
 //   onIndex  - called with the next index when navigating (wraps around)
@@ -17,7 +24,9 @@ const Lightbox = ({ photos, index, onClose, onIndex }) => {
   const hasMultiple = photos.length > 1;
   const closeRef = useRef(null);
   const overlayRef = useRef(null);
+  const figureRef = useRef(null);
   useFocusTrap(overlayRef);
+  useScrollLock();
 
   // Dialog focus management: move focus into the overlay on open and restore
   // it to the trigger (the photography card) when the overlay closes.
@@ -31,9 +40,19 @@ const Lightbox = ({ photos, index, onClose, onIndex }) => {
     };
   }, []);
 
-  const goTo = (direction) => {
-    const next = (index + direction + photos.length) % photos.length;
-    onIndex(next);
+  const neighbour = (direction) => (index + direction + photos.length) % photos.length;
+  const goTo = (direction) => onIndex(neighbour(direction));
+  const swipe = useSwipe(goTo, (x) => {
+    if (figureRef.current) figureRef.current.style.translate = `${x}px`;
+  });
+
+  // Once this photo is in, fetch the ones on either side so they open at once.
+  const fetchNeighbours = (event) => {
+    if (!hasMultiple || navigator.connection?.saveData) return;
+    const type = event.currentTarget.currentSrc.split(".").pop(); // avif or webp
+    for (const direction of [1, -1]) {
+      new Image().src = photos[neighbour(direction)].src.replace(/webp$/, type);
+    }
   };
 
   useEffect(() => {
@@ -43,16 +62,12 @@ const Lightbox = ({ photos, index, onClose, onIndex }) => {
       else if (event.key === "ArrowLeft" && hasMultiple) goTo(-1);
     };
     document.addEventListener("keydown", handleKey);
-    const { overflow } = document.body.style;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", handleKey);
-      document.body.style.overflow = overflow;
-    };
+    return () => document.removeEventListener("keydown", handleKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, hasMultiple, onClose]);
 
   if (!photo) return null;
+  const placeholder = loadedCopy(photo);
 
   const viewer = (
     <div
@@ -62,6 +77,7 @@ const Lightbox = ({ photos, index, onClose, onIndex }) => {
       role="dialog"
       aria-modal="true"
       aria-label={photo.title}
+      {...(hasMultiple && swipe)}
     >
       <button
         className="lightbox-close"
@@ -88,10 +104,21 @@ const Lightbox = ({ photos, index, onClose, onIndex }) => {
       )}
 
       <figure
+        ref={figureRef}
         className="lightbox-figure"
         onClick={(event) => event.stopPropagation()}
       >
-        <img src={photo.src} alt={photo.title} className="lightbox-image" />
+        <Photo
+          key={photo.src}
+          photo={photo}
+          className="lightbox-image"
+          style={{
+            "--width": `${photo.width}px`,
+            "--ratio": photo.width / photo.height,
+            backgroundImage: placeholder && `url("${placeholder}")`,
+          }}
+          onLoad={fetchNeighbours}
+        />
         <figcaption className="lightbox-caption">
           <span>{photo.title}</span>
           {hasMultiple && (

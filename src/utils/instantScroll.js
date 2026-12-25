@@ -23,3 +23,6 @@ export function withInstantScroll(fn) {
 
 export const scrollToInstantly = (top) =>
   withInstantScroll(() => window.scrollTo(0, top));
+
+/** How far down the page is, also while the open menu pins it (NavBar.jsx). */
+export const pageScrollY = () => -parseInt(document.body.style.top) || window.scrollY;

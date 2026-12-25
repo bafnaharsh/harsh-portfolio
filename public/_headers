@@ -69,16 +69,39 @@
   Cache-Control: public, max-age=31536000, immutable
 
 # public/assets/* keeps its original filenames, so replacing a photo reuses its
-# URL. These must stay revalidatable or visitors would hold the old image.
+# URL. These must stay revalidatable or visitors would hold the old image. For
+# the week after its first day a stored copy is shown at once and refreshed
+# behind the scenes, so a returning visitor never waits for the check.
+# (Browsers ignore stale-while-revalidate on pages: no point adding it to HTML.)
 /assets/photography/*
-  Cache-Control: public, max-age=86400, must-revalidate
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 /assets/about-harsh.webp
-  Cache-Control: public, max-age=86400, must-revalidate
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/assets/about-harsh.avif
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/assets/about-harsh-300w.webp
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/assets/about-harsh-300w.avif
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 # Hover-preview thumbnails: same reasoning, regenerated in place.
 /previews/*
-  Cache-Control: public, max-age=86400, must-revalidate
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+# The resume and certificates. A new resume must show up quickly, so an hour;
+# without this the browser re-checked (or re-downloaded) them on every view.
+/HarshBafna.pdf
+  Cache-Control: public, max-age=3600
+
+/HarshBafna.webp
+  Cache-Control: public, max-age=3600
+
+/certs/*
+  Cache-Control: public, max-age=86400
 
 # Self-hosted web font. The file name never changes for different bytes (a new
 # font version gets a new name), so it can be cached forever.

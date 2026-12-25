@@ -263,7 +263,7 @@ let irBuffer = null;
 const listeners = new Set();
 const emit = () => listeners.forEach((l) => l());
 
-/** useSyncExternalStore hooks. The snapshot is a string, so React can compare it. */
+/** For useClientStore. The snapshot is a string, so it can be compared. */
 export const subscribe = (fn) => {
   listeners.add(fn);
   return () => listeners.delete(fn);

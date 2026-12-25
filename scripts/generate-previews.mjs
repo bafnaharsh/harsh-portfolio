@@ -1,15 +1,18 @@
-// Hover-preview thumbnail generator.
+// Hover-preview thumbnail and PDF page-image generator.
 //
 // Writes the three WebP thumbnails that <HoverPreview image={…}> shows above
-// its text: public/previews/{github,linkedin,resume}.webp. Run it once (or
-// again whenever the GitHub profile / résumé PDF changes) and commit the
-// output — the site itself never runs this.
+// its text: public/previews/{github,linkedin,resume}.webp, and <name>.webp
+// next to every PDF, which phones show in its place. Run it once (or again
+// whenever the GitHub profile, the résumé or a certificate changes) and commit
+// the output — the site itself never runs this.
 //
 // Usage:
-//   node scripts/generate-previews.mjs              # regenerate all three
+//   node scripts/generate-previews.mjs              # regenerate everything
+//   node scripts/generate-previews.mjs pages        # the PDFs' first pages only
 //   node scripts/generate-previews.mjs github       # only the named targets
 //   node scripts/generate-previews.mjs --live       # try real screenshots first
 //   node scripts/generate-previews.mjs --headed     # watch the browser work
+//   CHROMIUM_PATH=/path/to/chrome node scripts/generate-previews.mjs   # use an existing Chrome
 //
 // How each one is produced (no npm packages beyond the existing Playwright):
 //   github.webp   A GitHub dark-mode ("dark dimmed") profile page rendered here
@@ -39,6 +42,7 @@
 // downscale, and re-encode with canvas.toDataURL("image/webp", quality).
 
 import { chromium } from "playwright";
+import { spawnSync } from "node:child_process";
 import { createServer } from "node:http";
 import { readFileSync, writeFileSync, mkdirSync, statSync } from "node:fs";
 import { join, resolve, extname } from "node:path";
@@ -135,7 +139,23 @@ const encodeWebp = async (page, png, fit, quality) => {
       const fctx = final.getContext("2d");
       fctx.imageSmoothingQuality = "high";
       fctx.drawImage(canvas, 0, 0, tw, th);
-      return { url: final.toDataURL("image/webp", quality), width: tw, height: th };
+      let url = final.toDataURL("image/webp", quality);
+
+      // Black text on white: a few exact greys are sharper than a lossy file and
+      // often half its size (quality 1 is Chrome's lossless WebP).
+      const image = fctx.getImageData(0, 0, tw, th);
+      const px = image.data;
+      let grey = true;
+      for (let i = 0; i < px.length && grey; i += 4) {
+        grey = Math.max(px[i], px[i + 1], px[i + 2]) - Math.min(px[i], px[i + 1], px[i + 2]) < 12;
+      }
+      if (grey) {
+        for (let i = 0; i < px.length; i += 4) px[i] = px[i + 1] = px[i + 2] = Math.round(px[i + 1] / 64) * 64;
+        fctx.putImageData(image, 0, 0);
+        const exact = final.toDataURL("image/webp", 1);
+        if (exact.length < url.length) return { url: exact, width: tw, height: th, lossless: true };
+      }
+      return { url, width: tw, height: th };
     },
     { src, fit, quality },
   );
@@ -145,6 +165,7 @@ const encodeWebp = async (page, png, fit, quality) => {
     buffer: Buffer.from(out.url.slice(out.url.indexOf(",") + 1), "base64"),
     width: out.width,
     height: out.height,
+    lossless: out.lossless,
   };
 };
 
@@ -464,7 +485,8 @@ const startStaticServer = () =>
     server.listen(PORT, "127.0.0.1", () => ok(server));
   });
 
-const captureResume = async (browser, scratch) => {
+/** Page 1 of a PDF under public/ as a PNG, at 2x. */
+const renderFirstPage = async (browser, pdfUrl) => {
   const server = await startStaticServer();
   const origin = `http://127.0.0.1:${PORT}`;
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 1400 }, deviceScaleFactor: 1 });
@@ -502,16 +524,15 @@ const captureResume = async (browser, scratch) => {
             return { ok: false, why: String(e && e.message ? e.message : e) };
           }
         },
-        { cdn, pdfUrl: links.resume },
+        { cdn, pdfUrl },
       );
       if (ok.ok) {
-        log(`  resume: pdf.js ${cdn.split("/").pop()} rendered page 1 of ${ok.pages} at ${ok.w}x${ok.h}`);
+        log(`  ${pdfUrl}: pdf.js ${cdn.split("/").pop()} rendered page 1 of ${ok.pages} at ${ok.w}x${ok.h}`);
         await page.setViewportSize({ width: ok.w, height: Math.min(ok.h, 4000) });
-        const png = await page.locator("#c").screenshot({ type: "png" });
-        return await encodeWebp(scratch, png, { maxWidth: 420, maxHeight: 560 }, 0.82);
+        return await page.locator("#c").screenshot({ type: "png" });
       }
       errors.push(`${cdn}: ${ok.why}`);
-      log(`  resume: ${cdn.split("/").pop()} failed — ${ok.why}`);
+      log(`  ${pdfUrl}: ${cdn.split("/").pop()} failed — ${ok.why}`);
     }
     throw new Error(`pdf.js render failed. Tried:\n    ${errors.join("\n    ")}`);
   } finally {
@@ -520,10 +541,32 @@ const captureResume = async (browser, scratch) => {
   }
 };
 
+const captureResume = async (browser, scratch) =>
+  encodeWebp(scratch, await renderFirstPage(browser, links.resume), { maxWidth: 420, maxHeight: 560 }, 0.82);
+
+// ---------------------------------------------------------------------------
+// <name>.webp next to every PDF — its first page, which phones show instead of
+// the PDF itself (src/components/PdfFrame.jsx)
+// ---------------------------------------------------------------------------
+
+const capturePages = async (browser, scratch) => {
+  for (const pdf of [links.resume, ...portfolio.certifications.map((c) => c.file)]) {
+    const png = await renderFirstPage(browser, pdf);
+    const { buffer, width, height, lossless } = await encodeWebp(scratch, png, { maxWidth: 900, maxHeight: 1300 }, 0.75);
+    const file = join(PUBLIC_DIR, decodeURIComponent(pdf).replace(/\.pdf$/, ".webp"));
+    writeFileSync(file, buffer);
+    // The same pixels, packed a quarter smaller than Chrome does it (if ffmpeg is there).
+    if (lossless) {
+      const { stdout } = spawnSync("ffmpeg", ["-v", "error", "-i", file, ..."-c:v libwebp -lossless 1 -quality 100 -compression_level 6 -f webp -".split(" ")], { maxBuffer: 1e8 });
+      if (stdout?.length && stdout.length < buffer.length) writeFileSync(file, stdout);
+    }
+    log(`  wrote ${file.slice(ROOT.length + 1)}, ${statSync(file).size} bytes — portfolio.js page: [${width}, ${height}]`);
+  }
+};
 // ---------------------------------------------------------------------------
 
 const main = async () => {
-  const browser = await chromium.launch({ headless: !HEADED });
+  const browser = await chromium.launch({ headless: !HEADED, executablePath: process.env.CHROMIUM_PATH || undefined });
   const scratchCtx = await browser.newContext();
   const scratch = await scratchCtx.newPage();
   await scratch.goto("about:blank");
@@ -545,6 +588,10 @@ const main = async () => {
   await run("github", () => captureGithub(browser, scratch));
   await run("linkedin", () => captureLinkedin(browser, scratch));
   await run("resume", () => captureResume(browser, scratch));
+  if (wanted("pages")) {
+    log("\npages");
+    await capturePages(browser, scratch).catch((err) => failures.push(`pages: ${err.message}`));
+  }
 
   await scratchCtx.close();
   await browser.close();

@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import "../styles/Projects.css";
 import "../styles/Certificates.css";
 import { StorageRoundedIcon, TravelExploreRoundedIcon, MarkEmailReadRoundedIcon, CrisisAlertRoundedIcon, ShowChartRoundedIcon, ArrowBackIosNewRoundedIcon, ArrowForwardIosRoundedIcon, NorthEastRoundedIcon } from "./Icons";
@@ -6,6 +6,7 @@ import FadeInSection from "./FadeInSection";
 import PdfViewerModal from "./PdfViewerModal";
 import { certificates } from "../data/certificates";
 import { portfolio } from "../data/portfolio";
+import { useClientStore } from "../hooks/useClientStore";
 
 // UI-only decoration per project; the data lives in portfolio.js.
 const PROJECT_ICONS = {
@@ -51,7 +52,7 @@ const subscribeVisibleCount = (onChange) => {
   };
 };
 const useVisibleCount = () =>
-  useSyncExternalStore(subscribeVisibleCount, getVisibleCount, getVisibleCountServer);
+  useClientStore(subscribeVisibleCount, getVisibleCount, getVisibleCountServer);
 
 const Projects = () => {
   const measuredCount = useVisibleCount();
@@ -93,16 +94,10 @@ const Projects = () => {
     [maxIndex]
   );
 
-  // Slide percentage is expressed in track units (100% of the track), so each
-  // step moves exactly one card width regardless of visibleCount.
-  const slideStyle = useMemo(
-    () => ({ transform: `translateX(-${clampedIndex * (100 / visibleCount)}%)` }),
-    [clampedIndex, visibleCount]
-  );
 
   // ----- Keyboard navigation (when the carousel region is focused) ---------
   const onKeyDown = (event) => {
-    if (!canSlide) return;
+    if (!canSlide || stacked) return;
     if (event.key === "ArrowLeft") {
       event.preventDefault();
       move(-1);
@@ -116,7 +111,9 @@ const Projects = () => {
   const dragRef = useRef({ startX: 0, active: false });
 
   const onPointerDown = (event) => {
-    if (!canSlide) return;
+    if (!canSlide || stacked) return;
+    // So that letting go outside the cards still ends the drag.
+    event.currentTarget.setPointerCapture(event.pointerId);
     dragRef.current = { startX: event.clientX, active: true };
   };
 
@@ -140,7 +137,7 @@ const Projects = () => {
           role="group"
           aria-roledescription="carousel"
           aria-label="Software projects"
-          tabIndex={canSlide ? 0 : -1}
+          tabIndex={canSlide && !stacked ? 0 : undefined}
           onKeyDown={onKeyDown}
         >
           {canSlide && (
@@ -162,7 +159,8 @@ const Projects = () => {
             <ul
               className="projects-grid projects-grid--carousel"
               style={{
-                ...slideStyle,
+                // Projects.css moves the track by --index cards.
+                "--index": clampedIndex,
                 // Unset until measured: Projects.css then sizes the track.
                 "--visible-count": measuredCount || undefined,
                 "--card-count": projects.length,

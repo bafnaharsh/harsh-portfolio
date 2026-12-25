@@ -25,7 +25,7 @@
 }
 
 .education-school {
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   color: var(--lightest-slate);
   font-size: 24px;
   font-weight: bold;
@@ -34,7 +34,7 @@
 .education-program,
 .education-detail,
 .education-meta {
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   color: var(--slate);
   font-size: 18px;
 }

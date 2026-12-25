@@ -23,8 +23,17 @@
   will-change: transform;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .scroll-progress-bar {
-    transition: none;
+/* Scroll-driven, on the compositor. Browsers without it (and reduced motion)
+   get the same bar from ScrollProgress.jsx. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .scroll-progress-bar {
+      animation: scroll-progress linear both;
+      animation-timeline: scroll(root block);
+    }
   }
+}
+@keyframes scroll-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }

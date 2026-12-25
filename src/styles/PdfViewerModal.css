@@ -37,7 +37,7 @@
 }
 
 .pdf-viewer-bar-title {
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   font-size: 18px;
   color: var(--lightest-slate);
   text-align: center;
@@ -100,7 +100,7 @@
   border: 1px solid var(--green-bright);
   background-color: transparent;
   color: var(--green-bright);
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   font-size: 13px;
   cursor: pointer;
   transition: background-color 0.2s ease, color 0.2s ease;
@@ -113,3 +113,17 @@
 
 /* Bigger tap area for the copy button without changing how it looks. */
 .pdf-viewer-share-btn::after { content: ""; position: absolute; inset: -8px 0; }
+
+/* A long certificate name takes two lines instead of running under the close button. */
+@media (max-width: 768px) {
+  .pdf-viewer-bar {
+    min-height: 60px;
+  }
+
+  .pdf-viewer-bar-title {
+    max-width: calc(100% - 112px);
+    white-space: normal;
+    text-wrap: balance;
+    line-height: 1.25;
+  }
+}

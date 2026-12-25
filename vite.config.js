@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
+import prefresh from '@prefresh/vite'
 import { staticHeadHtml } from './src/lib/seo.js'
 
 // Injects the <head> metadata block (title, description, canonical, Open
@@ -25,8 +25,8 @@ const portfolioHead = () => ({
 // demand if the window is resized across a breakpoint).
 const ASCII_MEDIA = {
   220: '(max-width: 480px)',
-  280: '(min-width: 480.02px) and (max-width: 768px)',
-  400: '(min-width: 768.02px)',
+  280: '(min-width: 480.02px) and (max-width: 991px)',
+  400: '(min-width: 991.02px)',
 }
 const asciiPreload = () => {
   let base = '/'
@@ -73,7 +73,23 @@ const asciiPreload = () => {
 // then deletes. The SSR build skips what only makes sense for the browser.
 export default defineConfig(({ isSsrBuild }) => ({
   base: '/',
-  plugins: [react(), portfolioHead(), asciiPreload()],
+  // The source is plain React, bundled with Preact's compatible build, which is
+  // a tenth of the size. (These lines are what @preact/preset-vite does for this
+  // site; the preset also installs a prerenderer with known vulnerabilities.)
+  resolve: {
+    alias: {
+      'react-dom': 'preact/compat',
+      'react/jsx-runtime': 'preact/jsx-runtime',
+      react: 'preact/compat',
+    },
+  },
+  oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
+  optimizeDeps: { include: ['preact', 'preact/jsx-runtime', 'preact/jsx-dev-runtime'] },
+  // prefresh: components update in place while editing (dev server only).
+  plugins: [prefresh(), portfolioHead(), asciiPreload()],
+  // Bundle everything into the build-time renderer too, so it gets the same
+  // mapping instead of Node resolving packages on its own.
+  ssr: { noExternal: true },
   server: {
     host: true,
     port: 5173
@@ -84,30 +100,9 @@ export default defineConfig(({ isSsrBuild }) => ({
   } : {
     target: 'es2020',
     cssCodeSplit: true,
-    chunkSizeWarningLimit: 700,
     // dist/.vite/manifest.json: scripts/prerender.mjs reads it to link each
     // code-split page's CSS (and preload its JS) in that page's HTML, then
     // deletes it.
     manifest: true,
-    rollupOptions: {
-      output: {
-        // Split heavy, stable vendor libraries into their own long-cached
-        // chunks so app code changes don't invalidate them. Keyed on the
-        // resolved module id, so a rule for a package the app no longer
-        // imports (e.g. @mui/*, bootstrap) simply never matches and produces
-        // no chunk; nothing here references a package by import.
-        manualChunks(id) {
-          if (!id.includes('node_modules')) return undefined;
-          if (/[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/.test(id)) {
-            return 'react-vendor';
-          }
-          // Everything else (react-markdown and its parser chain, small
-          // utilities) is left to the bundler so lazily-imported features
-          // keep their dependencies in their own lazy chunk instead of
-          // inflating the initial page load.
-          return undefined;
-        },
-      },
-    },
   },
 }))

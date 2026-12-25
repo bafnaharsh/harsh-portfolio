@@ -1,9 +1,13 @@
 import React from "react";
 import "../styles/About.css";
 import FadeInSection from "./FadeInSection";
+import Photo from "./Photo";
 import { portfolio } from "../data/portfolio";
 
 const { about, profile } = portfolio;
+
+// Rendered width of the portrait photo, see About.css (hidden <=600px).
+const WIDTHS = [{ when: "(max-width: 788px)", width: "200px" }, { width: "300px" }];
 
 // Renders one paragraph's segments, reproducing the original inline markup:
 // bold spans become <b>, linked spans become <a>.
@@ -46,14 +50,7 @@ const About = () => {
             <Paragraph segments={two} />
           </div>
           <div className="about-image">
-            <img
-              alt={profile.aboutImageAlt}
-              src={profile.aboutImage}
-              width={profile.aboutImageWidth}
-              height={profile.aboutImageHeight}
-              loading="lazy"
-              decoding="async"
-            />
+            <Photo photo={profile.aboutImage} widths={WIDTHS} loading="lazy" />
           </div>
         </div>
       </FadeInSection>

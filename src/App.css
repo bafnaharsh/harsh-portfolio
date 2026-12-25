@@ -29,7 +29,7 @@
 }
 
 .App {
-  font-family: "NTR";
+  font-family: "NTR", "NTR Fallback";
   background-color: var(--navy);
   color: var(--lightest-slate);
   display: flex;
@@ -85,6 +85,19 @@ textarea:focus-visible,
   outline: none;
 }
 
+/* Between the phone layout and the full 1000px column (1096px and up), text and
+   photos used to run into the edges of the screen. */
+@media only screen and (min-width: 801px) {
+  #content > :is(#about, #experience, #projects, #education, #photography, .cert-page) {
+    max-width: min(1000px, 100% - 96px);
+  }
+}
+
+/* Tabbing to something above the screen: stop below the fixed navbar. */
+:is(a, button):focus-visible {
+  scroll-margin-top: 80px;
+}
+
 .skip-link {
   position: fixed;
   top: 8px;
@@ -124,7 +137,7 @@ textarea:focus-visible,
 }
 
 .section-title {
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   color: var(--lightest-slate);
   font-size: 46px;
   font-weight: bold;
@@ -177,7 +190,7 @@ textarea:focus-visible,
   border: 1px solid rgba(191, 159, 212, 0.6);
   background: linear-gradient(180deg, #34507f 0%, #263d66 100%);
   color: var(--white);
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   font-size: 13px;
   letter-spacing: 0.9px;
   text-transform: uppercase;
@@ -207,3 +220,14 @@ textarea:focus-visible,
 }
 /* Enlarge the tap area without changing the look. */
 .reels-pill::after { content: ""; position: absolute; inset: -6px; }
+
+/* While the page is still loading, skip laying out the homepage sections far
+   below the fold (see "settled" in index.html). Only where the browser keeps
+   the reader's place when they then get their real height: Safari does not,
+   and would jump a few hundred pixels under someone who scrolls early. */
+@supports (overflow-anchor: auto) {
+  html:not(.settled) #content > :nth-child(n + 3) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 900px;
+  }
+}

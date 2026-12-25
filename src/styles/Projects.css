@@ -58,6 +58,7 @@
   padding-bottom: 10px;
   cursor: grab;
   touch-action: pan-y;
+  user-select: none; /* dragging moves the cards instead of selecting their text */
 }
 
 .projects-carousel-viewport:active {
@@ -65,10 +66,11 @@
 }
 
 /* The sliding track. Its width is sized so exactly --visible-count   */
-/* cards fit across the viewport, and each card is an equal share.    */
+/* cards (and the gaps between them) fit across the viewport.          */
 .projects-grid {
+  --gap: 16px;
   display: grid;
-  gap: 16px;
+  gap: var(--gap);
   list-style: none;
   margin: 0;
   padding: 0;
@@ -78,7 +80,9 @@
   /* Arrange cards in a single horizontal row, then slide the track. */
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  width: calc(100% * var(--card-count, 5) / var(--visible-count, 3));
+  width: calc((100% + var(--gap)) * var(--card-count, 5) / var(--visible-count, 3) - var(--gap));
+  /* One step is one card and one gap; 100% is the whole track here. */
+  transform: translateX(calc((100% + var(--gap)) / var(--card-count, 5) * -1 * var(--index, 0)));
   transition: transform 0.5s cubic-bezier(0.45, 0, 0.15, 1);
   will-change: transform;
   position: relative;
@@ -233,7 +237,7 @@
 }
 
 .projects-carousel-count {
-  font-family: "Ntr", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   font-size: 14px;
   letter-spacing: 1px;
   color: var(--slate);
@@ -245,7 +249,7 @@
 .explore-link {
   order: 2;
   margin-left: 20px;
-  font-family: "Ntr", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   font-size: 18px;
   color: var(--green-bright);
   text-decoration: none;
@@ -272,14 +276,14 @@
 }
 
 .card-title {
-  font-family: "Ntr", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   color: var(--lightest-slate);
   font-size: 24px;
   font-weight: bold;
 }
 
 .card-desc {
-  font-family: "Ntr", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   color: var(--slate);
   font-size: 18px;
   padding-bottom: 40px;
@@ -287,13 +291,13 @@
 
 .card-tech {
   margin-top: auto;
-  font-family: "Ntr", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   color: var(--slate);
   font-size: 16px;
 }
 
 .project-company {
-  font-family: "Ntr", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   color: var(--green-bright);
   font-size: 16px;
   text-align: right;
@@ -328,6 +332,7 @@
   /* Single column: no arrows, just a stacked list. */
   .projects-carousel-viewport {
     overflow: visible;
+    user-select: auto;
   }
 
         .projects-grid--carousel {

@@ -19,13 +19,13 @@
 }
 
 .error-boundary-title {
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   font-size: 40px;
   margin: 0 0 10px;
 }
 
 .error-boundary-text {
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   font-size: 18px;
   color: var(--slate);
   max-width: 420px;
@@ -33,7 +33,7 @@
 }
 
 .error-boundary-btn {
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   font-size: 16px;
   color: var(--green-bright);
   background: none;

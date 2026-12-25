@@ -20,16 +20,25 @@
 //      After adding or changing a photo, copy the printed `variants: [...]` array
 //      into that photo's entry in src/data/portfolio.js (photography.photos); the
 //      grid <img>s build srcset from it. The Lightbox keeps the full-size original.
+//      <name>-64w.webp is the blurred backdrop behind a photo in the reels.
 //   3. assets/about-harsh.webp -> 600x600 q 0.85, and profile.webp -> longest side
 //      <= 800px q 0.72. Both are re-encoded in place ONLY when they are larger than
-//      the target, so an already-optimised file is left untouched.
+//      the target, so an already-optimised file is left untouched. The about photo
+//      also gets a 300px variant.
 //
-// Chromium (Playwright, already a devDependency) is the codec: each file is
+//   4. AVIF: an .avif next to every photo .webp from steps 2 and 3, which is what
+//      almost every browser downloads (src/components/Photo.jsx). Always made from
+//      the original, at qualities picked so that each one is at least as close to
+//      it (SSIM and VMAF) as the WebP of the same size.
+//
+// Chromium (Playwright, already a devDependency) is the WebP codec: each file is
 // decoded from a data: URL, drawn into a <canvas> with step-wise halving for
 // clean downscaling, then re-encoded with canvas.toDataURL("image/webp", q).
+// It cannot write AVIF, so step 4 needs ffmpeg (with libaom) on the PATH.
 // No extra npm packages needed.
 
 import { chromium } from "playwright";
+import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { extname, basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -39,9 +48,13 @@ const PHOTO_DIR = join(ROOT, "public", "assets", "photography");
 const ABOUT_FILE = join(ROOT, "public", "assets", "about-harsh.webp");
 const PROFILE_FILE = join(ROOT, "public", "profile.webp");
 
-const VARIANT_WIDTHS = [480, 800];
+const VARIANT_WIDTHS = [480, 640, 800]; // 640: most phones, see DENSE in Photo.jsx
+const BACKDROP_WIDTH = 64;
+const ABOUT_WIDTH = 300;
 const VARIANT_QUALITY = 0.8;
 const VARIANT_RE = /-\d+w\.webp$/i;
+// libaom CRF (lower is better). Larger files are looked at more closely.
+const avifCrf = (width) => (width <= 480 ? 28 : width <= 800 ? 26 : 22);
 
 const MIME = {
   ".jpg": "image/jpeg",
@@ -195,6 +208,30 @@ for (const name of readdirSync(PHOTO_DIR)) {
   else await run(src, dst, { maxSide: 1600 }, 0.82);
 }
 
+const hasFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;
+if (!hasFfmpeg) console.warn("ffmpeg not found: AVIF files will not be made or refreshed");
+
+/** <webp>.avif at that WebP's exact size, encoded from the original `src`. */
+async function avif(src, webp) {
+  const dst = webp.replace(/\.webp$/, ".avif");
+  if (!force && existsSync(dst)) return skip(dst, "already exists");
+  if (!hasFfmpeg) return skip(dst, "no ffmpeg");
+  // In a dry run the WebP itself may not exist yet.
+  if (!existsSync(webp)) return skip(dst, "dry run");
+  const { w, h } = await readDims(page, webp);
+  written++;
+  if (!dryRun) {
+    // WebP stores BT.601 colour: keep it (and say so) instead of converting,
+    // which would darken the photo by a level or two of rounding.
+    const filter = `scale=${w}:${h}:flags=lanczos+accurate_rnd+full_chroma_int,format=yuv420p`;
+    const color = ["-colorspace", "smpte170m", "-color_primaries", "bt709", "-color_trc", "iec61966-2-1", "-color_range", "tv"];
+    const codec = ["-c:v", "libaom-av1", "-still-picture", "1", "-crf", String(avifCrf(w)), "-b:v", "0", "-cpu-used", "2"];
+    const r = spawnSync("ffmpeg", ["-v", "error", "-y", "-i", src, "-vf", filter, "-frames:v", "1", ...codec, ...color, dst], { encoding: "utf8" });
+    if (r.status !== 0) throw new Error(`ffmpeg failed for ${dst}: ${r.stderr}`);
+    console.log(`${basename(webp)} ${statSync(webp).size}B  ->  ${basename(dst)} ${w}x${h} ${statSync(dst).size}B`);
+  }
+}
+
 // 2. Responsive variants from each original.
 const summary = [];
 for (const name of readdirSync(PHOTO_DIR).sort()) {
@@ -202,11 +239,13 @@ for (const name of readdirSync(PHOTO_DIR).sort()) {
   const src = join(PHOTO_DIR, name);
   const { w, h } = await readDims(page, src);
   const variants = VARIANT_WIDTHS.filter((vw) => vw < w);
-  for (const vw of variants) {
+  for (const vw of [BACKDROP_WIDTH, ...variants]) {
     const dst = join(PHOTO_DIR, `${basename(name, ".webp")}-${vw}w.webp`);
     if (!force && existsSync(dst)) skip(dst, "already exists");
     else await run(src, dst, { width: vw }, VARIANT_QUALITY);
+    if (vw !== BACKDROP_WIDTH) await avif(src, dst);
   }
+  await avif(src, src);
   summary.push(`${name} ${w}x${h}  variants: ${JSON.stringify(variants)}`);
 }
 
@@ -214,6 +253,11 @@ for (const name of readdirSync(PHOTO_DIR).sort()) {
 const about = await readDims(page, ABOUT_FILE);
 if (about.w <= 600 && about.h <= 600) skip(ABOUT_FILE, `already ${about.w}x${about.h}`);
 else await run(ABOUT_FILE, ABOUT_FILE, { width: 600, height: 600 }, 0.85);
+const aboutSmall = ABOUT_FILE.replace(/\.webp$/, `-${ABOUT_WIDTH}w.webp`);
+if (!force && existsSync(aboutSmall)) skip(aboutSmall, "already exists");
+else await run(ABOUT_FILE, aboutSmall, { width: ABOUT_WIDTH }, VARIANT_QUALITY);
+await avif(ABOUT_FILE, aboutSmall);
+await avif(ABOUT_FILE, ABOUT_FILE);
 
 const profile = await readDims(page, PROFILE_FILE);
 if (Math.max(profile.w, profile.h) <= 800) skip(PROFILE_FILE, `already ${profile.w}x${profile.h}`);

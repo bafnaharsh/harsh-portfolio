@@ -19,8 +19,8 @@
   background: rgba(10, 25, 47, 0.85);
   color: var(--green-bright);
   cursor: pointer;
-  backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   box-shadow: 0 4px 14px rgba(2, 12, 27, 0.35);
 
   /* Entrance / exit: fade + rise, with a touch of scale so it "pops" in. */

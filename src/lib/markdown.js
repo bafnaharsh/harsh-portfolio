@@ -1,7 +1,8 @@
 // Serialises the `portfolio` object into markdown documents.
 //
 // Used in two places so the two can never disagree:
-//   • the in-browser Agent view (rendered with react-markdown)
+//   • the in-browser Agent view (rendered by miniMarkdown.jsx, which knows only
+//     the syntax used here: `npm test` fails if a document outgrows it)
 //   • scripts/generate-agent-assets.mjs, which writes dist/_md/*.md for the
 //     HTTP `Accept: text/markdown` negotiation and /llms.txt
 //

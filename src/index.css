@@ -1,27 +1,5 @@
-/* NTR, self-hosted (latin subset, same file Google Fonts served). Preloaded
-   from index.html. */
-@font-face {
-  font-family: "NTR";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/NTR-Regular.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
-    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
-    U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-/* Local Arial scaled to NTR's advance widths and vertical metrics, so text laid
-   out before NTR arrives keeps (almost) the same box and the swap does not
-   shift the page. Use it as the second entry: "NTR", "NTR Fallback", ... */
-@font-face {
-  font-family: "NTR Fallback";
-  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Arimo");
-  size-adjust: 86.18%;
-  ascent-override: 146.21%;
-  descent-override: 99.79%;
-  line-gap-override: 0%;
-}
+/* The NTR web font and its size-matched fallback are declared in index.html, so
+   that the declaration is in the page once and before any text. */
 
 /* ------------------------------------------------------------------ */
 /* Base reset. The site used to load all of bootstrap.min.css (230 KB,  */
@@ -45,6 +23,9 @@ body {
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
 }
+
+/* Photo.jsx: only there to pick a file, the <img> is laid out as if alone. */
+picture { display: contents; }
 
 hr {
   margin: 1rem 0;

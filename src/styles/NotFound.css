@@ -8,7 +8,7 @@
 }
 
 .notfound-code {
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   font-size: 120px;
   font-weight: bold;
   line-height: 1;
@@ -17,14 +17,14 @@
 }
 
 .notfound-title {
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   font-size: 36px;
   color: var(--lightest-slate);
   margin: 8px 0 12px;
 }
 
 .notfound-text {
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   font-size: 18px;
   color: var(--slate);
   max-width: 380px;
@@ -35,7 +35,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   font-size: 16px;
   color: var(--green-bright);
   border: 1px solid var(--green-bright);

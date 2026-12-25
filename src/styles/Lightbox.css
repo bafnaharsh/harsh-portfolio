@@ -30,15 +30,21 @@
   align-items: center;
 }
 
+/* The photo's final box, known before it has loaded (--width and --ratio come
+   from Lightbox.jsx), with the copy from the page behind it as the first frame. */
 .lightbox-image {
-  max-width: 100%;
-  max-height: 78vh;
-  max-height: 78dvh;
-  width: auto;
+  width: min(90vw, 1100px, var(--width), 78vh * var(--ratio));
   height: auto;
-  object-fit: contain;
+  aspect-ratio: var(--ratio);
+  background-size: cover;
   border-radius: 6px;
   box-shadow: 0 20px 60px rgba(2, 12, 27, 0.6);
+}
+
+/* Not simply a second `width` above: with a var() in it, a browser without dvh
+   would drop both. */
+@supports (height: 1dvh) {
+  .lightbox-image { width: min(90vw, 1100px, var(--width), 78dvh * var(--ratio)); }
 }
 
 .lightbox-caption {
@@ -46,7 +52,7 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  font-family: "NTR", sans-serif;
+  font-family: "NTR", "NTR Fallback", sans-serif;
   color: var(--lightest-slate);
   font-size: 15px;
   text-transform: capitalize;

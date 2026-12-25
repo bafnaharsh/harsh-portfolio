@@ -1,7 +1,9 @@
 import React from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link } from "../lib/router";
 import { ArrowBackRoundedIcon, OpenInNewRoundedIcon } from "./Icons";
 import FadeInSection from "./FadeInSection";
+import PdfFrame from "./PdfFrame";
+import SharePdf from "./SharePdf";
 import "../styles/ArtGallery.css";
 import "../styles/Certificates.css";
 import { getCertificateBySlug, certificates } from "../data/certificates";
@@ -10,8 +12,7 @@ import { getCertificateBySlug, certificates } from "../data/certificates";
 // inline (like the resume) plus a back link to the home page. Direct links
 // (e.g. https://<site>/certificate/google-cloud-engineer) work because of the SPA
 // fallback in public/_redirects.
-const CertificateViewer = () => {
-  const { slug } = useParams();
+const CertificateViewer = ({ slug }) => {
   const cert = getCertificateBySlug(slug);
 
   if (!cert) {
@@ -63,21 +64,24 @@ const CertificateViewer = () => {
             <h1 className="cert-page-title">{cert.title}</h1>
             <span className="cert-page-issuer">{cert.issuer}</span>
           </div>
-          <a
-            className="cert-page-open"
-            href={cert.file}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <OpenInNewRoundedIcon fontSize={18} />
-            Open PDF
-          </a>
+          <div className="cert-page-actions">
+            <a
+              className="cert-page-open"
+              href={cert.file}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <OpenInNewRoundedIcon fontSize={18} />
+              Open PDF
+            </a>
+            <SharePdf file={cert.file} className="cert-page-open" />
+          </div>
         </div>
       </FadeInSection>
 
       <FadeInSection delay="150ms">
         <div className="cert-page-frame-wrap">
-          <iframe
+          <PdfFrame
             title={`${cert.title} certificate`}
             src={`${cert.file}#view=FitH`}
             className="cert-page-frame"

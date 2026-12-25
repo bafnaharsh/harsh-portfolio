@@ -1,0 +1,54 @@
+/* PdfFrame.jsx: the PDF itself with a mouse, a picture of its first page on
+   touch screens. */
+.pdf-page,
+button.pdf-share {
+  display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  iframe.pdf-inline {
+    display: none;
+  }
+
+  button.pdf-share {
+    display: inline-flex;
+    background: none;
+  }
+
+  .pdf-page {
+    display: block;
+    overflow: auto;
+  }
+
+  .pdf-page img {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: #fff;
+    /* A long press is then on the link: it offers the PDF, not this picture. */
+    pointer-events: none;
+  }
+
+  .pdf-page-actions {
+    display: flex;
+    gap: 10px;
+    padding: 12px 16px;
+  }
+
+  .pdf-page-actions > * {
+    flex: 1;
+    justify-content: center;
+  }
+
+  /* As tall as the picture instead of a fixed viewer height. */
+  .cert-page .cert-page-frame-wrap,
+  .pdf-viewer-overlay .pdf-viewer-modal {
+    height: auto;
+    min-height: 0;
+  }
+
+  /* These pages already have both buttons in their header. */
+  .cert-page .pdf-page-actions {
+    display: none;
+  }
+}

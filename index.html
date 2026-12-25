@@ -14,8 +14,33 @@
          portfolioHead plugin in vite.config.js (see src/lib/seo.js). -->
     <!--%PORTFOLIO_HEAD%-->
 
-    <!-- Font: self-hosted NTR (latin subset), declared in src/index.css.
-         Preloaded so it is usually ready before first paint. -->
+    <!-- Font: self-hosted NTR (latin subset, the file Google Fonts serves).
+         "NTR Fallback" is local Arial scaled to NTR's advance widths and
+         vertical metrics, so text laid out before NTR arrives keeps (almost)
+         the same box and the swap does not shift the page. Use it as the second
+         entry of a font stack: "NTR", "NTR Fallback", ...
+         The build puts the file itself into each page (scripts/prerender.mjs);
+         the preload is for the dev server. -->
+    <style>
+      @font-face {
+        font-family: "NTR";
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url("/fonts/NTR-Regular.woff2") format("woff2");
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+          U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+          U+2212, U+2215, U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: "NTR Fallback";
+        src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Arimo");
+        size-adjust: 86.18%;
+        ascent-override: 146.21%;
+        descent-override: 99.79%;
+        line-gap-override: 0%;
+      }
+    </style>
     <link
       rel="preload"
       href="/fonts/NTR-Regular.woff2"
@@ -24,20 +49,26 @@
       crossorigin
     />
 
-    <!-- The build pre-renders each human page into #root (scripts/prerender.mjs).
-         ?view=agent is a different page on the same URL: keep the pre-rendered
-         human markup out of sight until src/main.jsx replaces it.
-         A #section deep link now finds its target in the HTML, so the browser
-         scrolls to it while loading - smoothly, under the root's
-         scroll-behavior, racing the instant landing App.jsx does on hydration.
-         Load such a page with instant scrolling, and hand smooth scrolling
-         back (for nav links) on the visitor's first input. -->
+    <!-- Phone-sized screens open the /reels feed first. Tapping any link to "/"
+         (the feed's "Portfolio" button) stamps reels:browse, and for the next 10
+         minutes "/" stays on this page. The listener is here and not in the app
+         so that a tap before the app has loaded counts too. Crawlers, link
+         previews, automation and anyone arriving with a hash or a query get the
+         normal page.
+         The switch happens in place: the address becomes /reels, the first reel
+         (in this file already, see scripts/prerender.mjs) shows at once, and the
+         feed's code starts loading. Going to /reels as a second page load cost
+         phones over a second. If that code cannot be fetched, the reload does
+         become that second page load: /reels has every reel in its HTML.
+         REELS_BOOT only exists in the built site; the dev server just
+         redirects. -->
     <script>
-      // Phone-sized screens open the /reels feed first. Its "Portfolio" button
-      // stamps reels:browse, and for the next 10 minutes a reload stays on this
-      // page. Crawlers, link previews, automation and anyone arriving with a
-      // hash or a query get the normal page.
       (function () {
+        addEventListener("click", function (event) {
+          try {
+            if (event.target.closest('a[href="/"]')) sessionStorage.setItem("reels:browse", Date.now());
+          } catch (e) {}
+        }, true);
         try {
           if (location.pathname.replace(/\/+$/, "") !== "") return;
           if (location.search || location.hash) return;
@@ -45,15 +76,52 @@
           if (navigator.webdriver) return;
           if (/bot|crawl|spider|slurp|lighthouse|headless|preview|facebookexternalhit|whatsapp|telegram|twitterbot|linkedinbot|googlebot|bing|yandex|baidu|duckduck/i.test(navigator.userAgent)) return;
           if (!matchMedia("(max-width: 768px)").matches) return;
-          location.replace("/reels");
+          if (!window.REELS_BOOT) return location.replace("/reels");
+          history.replaceState(null, "", "/reels");
+          document.documentElement.classList.add("phone-boot");
+          REELS_BOOT.forEach(function (href) {
+            var link = document.createElement("link");
+            var css = /\.css$/.test(href);
+            link.rel = css ? "preload" : "modulepreload";
+            if (css) link.as = "style";
+            link.crossOrigin = "";
+            link.href = href;
+            document.head.appendChild(link);
+          });
         } catch (e) {}
       })();
+    </script>
+
+    <!-- The build pre-renders each human page into #root (scripts/prerender.mjs).
+         ?view=agent is a different page on the same URL: keep the pre-rendered
+         human markup out of sight until src/main.jsx replaces it.
+         A #section deep link now finds its target in the HTML, so the browser
+         scrolls to it while loading - smoothly, under the root's
+         scroll-behavior, racing the instant landing App.jsx does on hydration.
+         Load such a page with instant scrolling, and hand smooth scrolling
+         back (for nav links) on the visitor's first input.
+         "settled": until then the homepage skips laying out its offscreen
+         sections (src/App.css), which makes the first paint quicker. Links to
+         a section need the real heights, so any input ends it, as do a deep
+         link and src/main.jsx once the page is idle. -->
+    <script>
       (function () {
         try {
           var root = document.documentElement;
+          var settle = function () { root.classList.add("settled"); };
+          if (location.hash) settle();
+          ["pointerdown", "keydown"].forEach(function (t) {
+            addEventListener(t, settle, { capture: true, passive: true, once: true });
+          });
           if (new URLSearchParams(location.search).get("view") === "agent") {
             root.classList.add("agent-boot");
           }
+          // The app cannot be fetched: show what the HTML has.
+          addEventListener("error", function (event) {
+            if (event.target.type !== "module") return;
+            if (root.classList.contains("phone-boot")) location.reload();
+            else root.classList.remove("agent-boot");
+          }, true);
           if (location.hash) {
             root.style.scrollBehavior = "auto";
             var inputs = ["wheel", "touchstart", "pointerdown", "keydown"];
@@ -67,11 +135,13 @@
       })();
     </script>
     <style>
-      .agent-boot #root { display: none; }
+      .agent-boot #root, .phone-boot #root { display: none; }
     </style>
-    <!-- Without JavaScript the greeting's name is static text (see Intro.css;
-         the extra class outranks that file's rule, which loads after this). -->
-    <noscript><style>.intro-name > .intro-name-ssr { display: inline; }</style></noscript>
+    <!-- Without JavaScript the greeting's name is static text (see Intro.css),
+         the menu button and view switch cannot work, and the page is laid out in
+         full ("settled" above). (The extra element or class outranks the rules
+         in the stylesheets, which load after this.) -->
+    <noscript><style>.intro-name > .intro-name-ssr { display: inline; } html .navbar-toggler, html .view-toggle, html .pdf-share.pdf-share { display: none; } #content > * { content-visibility: visible !important; }</style></noscript>
   </head>
   <body>
     <div id="root"></div>

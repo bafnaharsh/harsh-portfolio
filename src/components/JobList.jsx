@@ -1,8 +1,9 @@
-import React, { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
 import FadeInSection from "./FadeInSection";
 import PdfViewerModal from "./PdfViewerModal";
 import { getCertificateBySlug } from "../data/certificates";
 import { portfolio } from "../data/portfolio";
+import { useClientStore } from "../hooks/useClientStore";
 
 // View model derived from the single source of truth, keyed by company the
 // way the tabs were originally built.
@@ -111,7 +112,7 @@ function startRipple(event) {
 const JobList = () => {
   const [value, setValue] = useState(0);
   const [activeCertificate, setActiveCertificate] = useState(null);
-  const isMobile = useSyncExternalStore(subscribeMobile, getMobile, getMobileServer);
+  const isMobile = useClientStore(subscribeMobile, getMobile, getMobileServer);
   const layout = isMobile === null ? "auto" : isMobile ? "mobile" : "desktop";
   const scrollerRef = useRef(null);
   const tabRefs = useRef([]);

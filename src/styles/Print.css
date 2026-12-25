@@ -1,0 +1,40 @@
+/* On paper: dark on white, without the controls. Imported last (main.jsx). */
+@media print {
+  :root {
+    --navy: #fff;
+    --light-navy: #fff;
+    --lightest-navy: #ccc;
+    --slate: #333;
+    --light-slate: #222;
+    --lightest-slate: #111;
+    --white: #000;
+    --green-bright: #0b6b57;
+  }
+
+  body { background-color: #fff; color: #111; }
+  body, .App { min-height: 0; }
+
+  .navbar, .skip-link, .scroll-progress, .reels-pill, .back-to-top, .view-toggle, .back-button,
+  .agent-view-copy, .projects-carousel-btn, .projects-carousel-nav, .intro-simulation {
+    display: none !important;
+  }
+
+  .fade-in-section { opacity: 1; transform: none; transition: none; }
+
+  #intro { min-height: 0; }
+  #content > [id] { padding-block: 16px; }
+
+  /* All projects, not the three on screen. */
+  .projects-carousel-shell, .projects-grid.projects-grid--carousel { display: block; width: auto; transform: none; }
+  .projects-grid--carousel > .projects-card { height: auto; padding: 1rem 0; opacity: 1; break-inside: avoid; }
+
+  /* The résumé and certificate pages print just the document: its picture,
+     because a PDF viewer prints as a screenshot of itself. */
+  .cert-page { padding: 0; }
+  .cert-page :is(.section-header, .cert-page-head, .cert-page-others) { display: none; }
+  .cert-page .cert-page-frame-wrap { height: auto; min-height: 0; border: 0; border-radius: 0; box-shadow: none; }
+  iframe.pdf-inline { display: none; }
+  .cert-page .pdf-page { display: block; }
+  .cert-page .pdf-page img { width: auto; height: auto; max-width: 100%; max-height: 96vh; margin: auto; }
+  .pdf-page-open { display: none; }
+}

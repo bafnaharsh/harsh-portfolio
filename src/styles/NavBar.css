@@ -23,6 +23,15 @@
   z-index: 1030;
 }
 
+/* The open menu (phones and tablets) goes above the floating buttons. */
+.navbar--open { z-index: 1042; }
+.navbar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1041;
+  background: rgba(2, 12, 27, 0.5);
+}
+
 .navbar > .container {
   width: 100%;
   padding-right: 0.75rem;
@@ -184,9 +193,8 @@
 .navbar {
     background-color: var(--navy) !important;
     color: var(--lightest-slate) !important;
-    font-family: 'NTR';
+    font-family: "NTR", "NTR Fallback";
     font-weight: bold;
-    backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--lightest-navy);
   }
 
@@ -243,8 +251,8 @@
    the hover lift below could never apply. Re-plays when the mobile menu opens. */
 .navbar .navbar-nav .nav-link {
   border-radius: 8px;
-  animation: nav-drop 0.55s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  animation-delay: calc(var(--n, 0) * 60ms + 120ms);
+  animation: nav-drop 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: calc(var(--n, 0) * 30ms);
   transition: color 0.2s ease, transform 0.2s ease;
 }
 .navbar .me-auto .nav-link:nth-child(1) { --n: 0; }

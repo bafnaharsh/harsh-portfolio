@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { isPlainClick, useLocation, useNavigate, usePreload } from "../lib/routing";
 import { EmailRoundedIcon, LinkedInIcon, GitHubIcon, ClaudeIcon, ChatGPTIcon } from "./Icons";
 import HoverPreview from "./HoverPreview";
 import "../styles/NavBar.css";
 import { portfolio } from "../data/portfolio";
 import { askClaudeUrl, askChatGptUrl } from "../lib/askAi";
+import { useFocusTrap } from "../hooks/useFocusTrap";
 import { scrollToInstantly } from "../utils/instantScroll";
 
 const { profile, links } = portfolio;
@@ -92,36 +93,45 @@ function useCollapse(expanded, ref) {
 // in the Agent view, where the markdown document is the whole page.
 // `brandHref` — where the name in the corner goes ("/" or "/?view=agent").
 const NavBar = ({ sectionLinks = true, brandHref = "/" }) => {
-  const [expanded, setExpanded] = useState(false);
+  const location = useLocation();
+  const { pathname, search } = location;
+  // The menu is open for one visit to a page: going Back to another closes it.
+  const [openAt, setOpenAt] = useState(null);
+  const expanded = openAt === location;
   const scrollPos = useRef(0);
   const togglerRef = useRef(null);
-  const { pathname, search } = useLocation();
   const navigate = useNavigate();
+  const preload = usePreload();
+  const navRef = useRef(null);
+  useFocusTrap(navRef, expanded);
   const collapseRef = useRef(null);
   const collapse = useCollapse(expanded, collapseRef);
-  const close = () => setExpanded(false);
+  const close = () => setOpenAt(null);
 
   // Internal links stay plain <a href> (work without JS, in new tabs, etc.).
   // A "/#section" link on the page it points at is left to the browser, which
   // smooth-scrolls natively. From any other route the same anchor would reload
   // the whole SPA and then land at the top (the section does not exist yet
-  // when the browser looks for it), so route it through react-router instead;
+  // when the browser looks for it), so go through the router instead;
   // App scrolls to the hash once the page has rendered.
   const onInternalLinkClick = (e) => {
-    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (!isPlainClick(e)) return;
     const url = new URL(e.currentTarget.href, window.location.href);
     if (url.origin !== window.location.origin) return;
     if (url.pathname === pathname && url.search === search) {
       if (url.hash) return; // same page: native smooth hash scroll
       e.preventDefault(); // brand link on its own page: glide to the top
       window.scrollTo({ top: 0 });
+      if (window.location.hash) window.history.replaceState(window.history.state, "", pathname + search);
       return;
     }
     e.preventDefault();
     navigate(url.pathname + url.search + url.hash);
   };
 
-  useEffect(() => {
+  // A layout effect: closing the menu has to put the page back before the browser
+  // follows the section link that was tapped.
+  useLayoutEffect(() => {
     if (expanded) {
       scrollPos.current = window.scrollY;
       document.body.style.position = "fixed";
@@ -146,7 +156,7 @@ const NavBar = ({ sectionLinks = true, brandHref = "/" }) => {
     if (!expanded || typeof window.matchMedia !== "function") return undefined;
     const mq = window.matchMedia("(min-width: 992px)");
     const onChange = () => {
-      if (mq.matches) setExpanded(false);
+      if (mq.matches) setOpenAt(null);
     };
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
@@ -157,7 +167,7 @@ const NavBar = ({ sectionLinks = true, brandHref = "/" }) => {
     if (!expanded) return undefined;
     const onKeyDown = (e) => {
       if (e.key !== "Escape") return;
-      setExpanded(false);
+      setOpenAt(null);
       togglerRef.current?.focus();
     };
     document.addEventListener("keydown", onKeyDown);
@@ -165,114 +175,118 @@ const NavBar = ({ sectionLinks = true, brandHref = "/" }) => {
   }, [expanded]);
 
   return (
-    <nav className="navbar navbar-expand-lg fixed-top" aria-label="Primary">
-      <div className="container">
-        <a className="navbar-brand" href={brandHref} onClick={onInternalLinkClick}>
-          {profile.name}
-        </a>
-        <button
-          ref={togglerRef}
-          type="button"
-          className={`navbar-toggler${expanded ? "" : " collapsed"}`}
-          aria-label="Toggle navigation"
-          aria-controls={COLLAPSE_ID}
-          aria-expanded={expanded}
-          onClick={() => setExpanded((open) => !open)}
-        >
-          <span className="navbar-toggler-icon" />
-        </button>
-        <div id={COLLAPSE_ID} ref={collapseRef} className={collapse.className} style={collapse.style}>
-          <div className="navbar-nav me-auto">
-            {sectionLinks && (
-              <>
-                <NavLink href="/#about" onClick={onInternalLinkClick} onSelect={close}>About</NavLink>
-                <NavLink href="/#experience" onClick={onInternalLinkClick} onSelect={close}>Work</NavLink>
-                <NavLink href="/#projects" onClick={onInternalLinkClick} onSelect={close}>Showcase</NavLink>
-                <NavLink href="/#education" onClick={onInternalLinkClick} onSelect={close}>Edu</NavLink>
-                <NavLink href="/#photography" onClick={onInternalLinkClick} onSelect={close}>Hobby</NavLink>
-                {/* The floating pill hides below 992px; this is its phone/tablet home. */}
-                <NavLink href="/reels" className="nav-link--reels-menu" onClick={onInternalLinkClick} onSelect={close}>
-                  doomscroll
+    <>
+      {/* Under the open menu, over everything else: a tap beside it closes it. */}
+      {expanded && <div className="navbar-backdrop" onClick={close} />}
+      <nav ref={navRef} className={`navbar navbar-expand-lg fixed-top${expanded ? " navbar--open" : ""}`} aria-label="Primary">
+        <div className="container">
+          <a className="navbar-brand" href={brandHref} onClick={onInternalLinkClick}>
+            {profile.name}
+          </a>
+          <button
+            ref={togglerRef}
+            type="button"
+            className={`navbar-toggler${expanded ? "" : " collapsed"}`}
+            aria-label="Toggle navigation"
+            aria-controls={COLLAPSE_ID}
+            aria-expanded={expanded}
+            onClick={() => setOpenAt(expanded ? null : location)}
+          >
+            <span className="navbar-toggler-icon" />
+          </button>
+          <div id={COLLAPSE_ID} ref={collapseRef} className={collapse.className} style={collapse.style}>
+            <div className="navbar-nav me-auto">
+              {sectionLinks && (
+                <>
+                  <NavLink href="/#about" onClick={onInternalLinkClick} onSelect={close}>About</NavLink>
+                  <NavLink href="/#experience" onClick={onInternalLinkClick} onSelect={close}>Work</NavLink>
+                  <NavLink href="/#projects" onClick={onInternalLinkClick} onSelect={close}>Showcase</NavLink>
+                  <NavLink href="/#education" onClick={onInternalLinkClick} onSelect={close}>Edu</NavLink>
+                  <NavLink href="/#photography" onClick={onInternalLinkClick} onSelect={close}>Hobby</NavLink>
+                  {/* The floating pill hides below 992px; this is its phone/tablet home. */}
+                  <NavLink href="/reels" className="nav-link--reels-menu" onTouchStart={() => preload("/reels")} onClick={onInternalLinkClick} onSelect={close}>
+                    doomscroll
+                  </NavLink>
+                </>
+              )}
+            </div>
+            <div className="navbar-nav ms-auto">
+              {/* Icon-only links: the icons are aria-hidden, so each link
+                  needs an explicit accessible name for screen readers. */}
+              <HoverPreview title="Email" detail={emailAddress} hint="opens your mail app" placement="bottom" openDelay={ICON_PREVIEW_DELAY}>
+                <NavLink className="nav-icon nav-icon--mail" href={links.email} aria-label={`Email ${profile.name}`} onSelect={close}>
+                  <EmailRoundedIcon fontSize={20} />
                 </NavLink>
-              </>
-            )}
-          </div>
-          <div className="navbar-nav ms-auto">
-            {/* Icon-only links: the icons are aria-hidden, so each link
-                needs an explicit accessible name for screen readers. */}
-            <HoverPreview title="Email" detail={emailAddress} hint="opens your mail app" placement="bottom" openDelay={ICON_PREVIEW_DELAY}>
-              <NavLink className="nav-icon nav-icon--mail" href={links.email} aria-label={`Email ${profile.name}`} onSelect={close}>
-                <EmailRoundedIcon fontSize={20} />
-              </NavLink>
-            </HoverPreview>
-            <HoverPreview
-              title="GitHub"
-              openDelay={ICON_PREVIEW_DELAY}
-              detail={prettyUrl(links.github)}
-              hint="opens in a new tab"
-              image={githubShot}
-              chromeUrl={prettyUrl(links.github)}
-              placement="bottom"
-            >
-              <NavLink
-                className="nav-icon nav-icon--github"
-                href={links.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="GitHub profile (opens in new tab)"
-                onSelect={close}
+              </HoverPreview>
+              <HoverPreview
+                title="GitHub"
+                openDelay={ICON_PREVIEW_DELAY}
+                detail={prettyUrl(links.github)}
+                hint="opens in a new tab"
+                image={githubShot}
+                chromeUrl={prettyUrl(links.github)}
+                placement="bottom"
               >
-                <GitHubIcon fontSize={19} />
-              </NavLink>
-            </HoverPreview>
-            <HoverPreview
-              title="LinkedIn"
-              openDelay={ICON_PREVIEW_DELAY}
-              detail={prettyUrl(links.linkedin)}
-              hint="opens in a new tab"
-              image={linkedinShot}
-              chromeUrl={prettyUrl(links.linkedin)}
-              placement="bottom"
-            >
-              <NavLink
-                className="nav-icon nav-icon--linkedin"
-                href={links.linkedin}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="LinkedIn profile (opens in new tab)"
-                onSelect={close}
+                <NavLink
+                  className="nav-icon nav-icon--github"
+                  href={links.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="GitHub profile (opens in new tab)"
+                  onSelect={close}
+                >
+                  <GitHubIcon fontSize={19} />
+                </NavLink>
+              </HoverPreview>
+              <HoverPreview
+                title="LinkedIn"
+                openDelay={ICON_PREVIEW_DELAY}
+                detail={prettyUrl(links.linkedin)}
+                hint="opens in a new tab"
+                image={linkedinShot}
+                chromeUrl={prettyUrl(links.linkedin)}
+                placement="bottom"
               >
-                <LinkedInIcon fontSize={21} />
-              </NavLink>
-            </HoverPreview>
-            <HoverPreview title="Ask Claude" detail={`about ${profile.name}`} hint="opens claude.ai in a new tab" placement="bottom" openDelay={ICON_PREVIEW_DELAY}>
-              <NavLink
-                className="nav-icon nav-icon--spin"
-                href={askClaudeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Ask Claude about ${profile.name} (opens in new tab)`}
-                onSelect={close}
-              >
-                <ClaudeIcon fontSize={19} />
-              </NavLink>
-            </HoverPreview>
-            <HoverPreview title="Ask ChatGPT" detail={`about ${profile.name}`} hint="opens chatgpt.com in a new tab" placement="bottom" openDelay={ICON_PREVIEW_DELAY}>
-              <NavLink
-                className="nav-icon nav-icon--spin"
-                href={askChatGptUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Ask ChatGPT about ${profile.name} (opens in new tab)`}
-                onSelect={close}
-              >
-                <ChatGPTIcon fontSize={19} />
-              </NavLink>
-            </HoverPreview>
+                <NavLink
+                  className="nav-icon nav-icon--linkedin"
+                  href={links.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="LinkedIn profile (opens in new tab)"
+                  onSelect={close}
+                >
+                  <LinkedInIcon fontSize={21} />
+                </NavLink>
+              </HoverPreview>
+              <HoverPreview title="Ask Claude" detail={`about ${profile.name}`} hint="opens claude.ai in a new tab" placement="bottom" openDelay={ICON_PREVIEW_DELAY}>
+                <NavLink
+                  className="nav-icon nav-icon--spin"
+                  href={askClaudeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Ask Claude about ${profile.name} (opens in new tab)`}
+                  onSelect={close}
+                >
+                  <ClaudeIcon fontSize={19} />
+                </NavLink>
+              </HoverPreview>
+              <HoverPreview title="Ask ChatGPT" detail={`about ${profile.name}`} hint="opens chatgpt.com in a new tab" placement="bottom" openDelay={ICON_PREVIEW_DELAY}>
+                <NavLink
+                  className="nav-icon nav-icon--spin"
+                  href={askChatGptUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Ask ChatGPT about ${profile.name} (opens in new tab)`}
+                  onSelect={close}
+                >
+                  <ChatGPTIcon fontSize={19} />
+                </NavLink>
+              </HoverPreview>
+            </div>
           </div>
         </div>
-      </div>
-    </nav>
+      </nav>
+    </>
   );
 };
 
